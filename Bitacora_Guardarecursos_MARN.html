@@ -1,0 +1,1398 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1, viewport-fit=cover">
+<title>Bitácora de Campo · Guardarecursos MARN</title>
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#16281C">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@600;700;800;900&family=Inter:wght@400;500;600;700&family=IBM+Plex+Mono:wght@500;600&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<style>
+/* ============ TOKENS ============ */
+:root{
+  --forest-950:#0F2016;
+  --forest-900:#152B1D;
+  --forest-800:#1D3B26;
+  --forest-700:#2C5738;
+  --moss-500:#6E8F5C;
+  --moss-300:#A9C08E;
+  --moss-100:#DCE6D0;
+  --sand-050:#FBF8EF;
+  --sand-100:#F3EEDF;
+  --sand-200:#E9E0C7;
+  --sand-300:#DDCFA4;
+  --amber-400:#EAB463;
+  --amber-500:#E2A33B;
+  --amber-600:#C1841E;
+  --ink-900:#211D16;
+  --ink-700:#433C2E;
+  --ink-500:#736A54;
+  --red-600:#B23B30;
+  --red-100:#F3DEDB;
+  --white:#FFFFFF;
+  --radius-s:8px;
+  --radius-m:14px;
+  --radius-l:22px;
+  --shadow-card:0 1px 2px rgba(15,32,22,0.06), 0 8px 20px -10px rgba(15,32,22,0.18);
+  --font-display:'Archivo', sans-serif;
+  --font-body:'Inter', sans-serif;
+  --font-mono:'IBM Plex Mono', monospace;
+}
+*{box-sizing:border-box;}
+html,body{margin:0;padding:0;}
+body{
+  font-family:var(--font-body);
+  background:var(--sand-100);
+  color:var(--ink-900);
+  -webkit-font-smoothing:antialiased;
+  min-height:100vh;
+  padding-bottom:env(safe-area-inset-bottom);
+}
+img,svg{display:block;}
+button{font-family:inherit;}
+input,textarea,select{font-family:inherit;}
+::selection{background:var(--amber-400);color:var(--forest-950);}
+
+@media (prefers-reduced-motion: reduce){
+  *{animation-duration:0.001ms !important; animation-iteration-count:1 !important; transition-duration:0.001ms !important;}
+}
+
+/* ============ LAYOUT SHELL ============ */
+.app{
+  max-width:560px;
+  margin:0 auto;
+  min-height:100vh;
+  background:var(--sand-050);
+  position:relative;
+  display:flex;
+  flex-direction:column;
+}
+
+/* ---- Topbar ---- */
+.topbar{
+  background:
+    radial-gradient(1200px 200px at 90% -60%, rgba(230,180,90,0.10), transparent 60%),
+    linear-gradient(180deg, var(--forest-900), var(--forest-950));
+  color:var(--sand-050);
+  padding:18px 18px 16px;
+  position:sticky;
+  top:0;
+  z-index:40;
+  box-shadow:0 6px 18px -10px rgba(0,0,0,0.4);
+}
+.topbar-row{
+  display:flex;
+  align-items:center;
+  gap:12px;
+}
+.seal{
+  flex:none;
+  width:46px;height:46px;
+  border-radius:50%;
+  background:var(--forest-800);
+  border:1.5px solid rgba(233,192,120,0.55);
+  display:flex;align-items:center;justify-content:center;
+}
+.topbar-text{flex:1;min-width:0;}
+.eyebrow{
+  font-family:var(--font-mono);
+  font-size:10.5px;
+  letter-spacing:0.14em;
+  text-transform:uppercase;
+  color:var(--amber-400);
+  margin:0 0 2px;
+}
+.title{
+  font-family:var(--font-display);
+  font-weight:800;
+  font-size:19px;
+  letter-spacing:-0.01em;
+  margin:0;
+  line-height:1.15;
+}
+.subtitle{
+  font-size:12.5px;
+  color:var(--moss-300);
+  margin:3px 0 0;
+}
+
+/* ---- Tabs ---- */
+.tabs{
+  display:flex;
+  gap:6px;
+  margin-top:16px;
+  background:rgba(0,0,0,0.18);
+  padding:4px;
+  border-radius:999px;
+}
+.tab{
+  flex:1;
+  border:none;
+  background:transparent;
+  color:var(--moss-300);
+  font-weight:700;
+  font-size:13px;
+  padding:10px 8px;
+  border-radius:999px;
+  cursor:pointer;
+  transition:background .18s ease, color .18s ease;
+  display:flex;align-items:center;justify-content:center;gap:6px;
+}
+.tab.active{
+  background:var(--amber-500);
+  color:var(--forest-950);
+}
+.tab svg{width:15px;height:15px;flex:none;}
+
+/* ---- Main content ---- */
+.view{
+  padding:18px 16px 100px;
+  flex:1;
+}
+.view[hidden]{display:none;}
+
+/* ---- Card ---- */
+.card{
+  background:var(--white);
+  border-radius:var(--radius-l);
+  padding:18px;
+  box-shadow:var(--shadow-card);
+  margin-bottom:16px;
+  border:1px solid var(--sand-200);
+}
+.card + .card{margin-top:16px;}
+.step-label{
+  display:flex;align-items:center;gap:8px;
+  margin:0 0 12px;
+}
+.step-num{
+  font-family:var(--font-mono);
+  font-size:11.5px;
+  font-weight:600;
+  width:22px;height:22px;
+  border-radius:50%;
+  background:var(--forest-800);
+  color:var(--sand-050);
+  display:flex;align-items:center;justify-content:center;
+  flex:none;
+}
+.step-title{
+  font-family:var(--font-display);
+  font-weight:700;
+  font-size:15px;
+  color:var(--ink-900);
+  margin:0;
+}
+.step-hint{
+  font-size:12.5px;
+  color:var(--ink-500);
+  margin:2px 0 0 30px;
+}
+
+/* ---- Form controls ---- */
+label.field-label{
+  display:block;
+  font-size:12px;
+  font-weight:600;
+  color:var(--ink-700);
+  margin:0 0 6px;
+  text-transform:uppercase;
+  letter-spacing:0.04em;
+}
+input[type=text],input[type=date],textarea{
+  width:100%;
+  border:1.5px solid var(--sand-300);
+  background:var(--sand-050);
+  border-radius:var(--radius-s);
+  padding:12px 13px;
+  font-size:15px;
+  color:var(--ink-900);
+  outline:none;
+  transition:border-color .15s ease, background .15s ease;
+}
+input[type=text]:focus,input[type=date]:focus,textarea:focus{
+  border-color:var(--forest-700);
+  background:var(--white);
+}
+textarea{resize:vertical;min-height:70px;line-height:1.4;}
+
+/* ---- Search / autocomplete ---- */
+.search-wrap{position:relative;}
+.search-results{
+  position:absolute;
+  left:0;right:0;top:calc(100% + 6px);
+  background:var(--white);
+  border:1.5px solid var(--sand-300);
+  border-radius:var(--radius-m);
+  box-shadow:0 10px 30px -10px rgba(15,32,22,0.35);
+  max-height:280px;
+  overflow-y:auto;
+  z-index:30;
+}
+.search-item{
+  padding:11px 14px;
+  border-bottom:1px solid var(--sand-100);
+  cursor:pointer;
+}
+.search-item:last-child{border-bottom:none;}
+.search-item:active,.search-item.hover{background:var(--sand-100);}
+.search-item .name{font-weight:600;font-size:14px;color:var(--ink-900);}
+.search-item .meta{font-size:11.5px;color:var(--ink-500);margin-top:2px;}
+.search-empty{padding:14px;font-size:13px;color:var(--ink-500);text-align:center;}
+
+.selected-guarda{
+  display:flex;
+  align-items:flex-start;
+  gap:12px;
+  background:var(--moss-100);
+  border:1.5px solid var(--moss-300);
+  border-radius:var(--radius-m);
+  padding:12px 14px;
+  margin-top:10px;
+}
+.selected-guarda .avatar{
+  flex:none;width:36px;height:36px;border-radius:50%;
+  background:var(--forest-700);color:var(--sand-050);
+  display:flex;align-items:center;justify-content:center;
+  font-family:var(--font-display);font-weight:800;font-size:14px;
+}
+.selected-guarda .info{flex:1;min-width:0;}
+.selected-guarda .g-name{font-weight:700;font-size:14.5px;color:var(--forest-900);}
+.selected-guarda .g-anp{font-size:12.5px;color:var(--ink-700);margin-top:2px;}
+.selected-guarda .g-area{font-size:11px;color:var(--ink-500);margin-top:1px;}
+.clear-guarda{
+  flex:none;border:none;background:none;color:var(--ink-500);
+  font-size:18px;line-height:1;cursor:pointer;padding:4px;
+}
+
+/* ---- Checklist ---- */
+.checklist{list-style:none;margin:0;padding:0;}
+.check-row{
+  display:flex;align-items:center;gap:12px;
+  padding:11px 4px;
+  border-bottom:1px solid var(--sand-100);
+}
+.check-row:last-child{border-bottom:none;}
+.check-btn{
+  flex:none;
+  width:30px;height:30px;
+  border-radius:50%;
+  border:2px solid var(--sand-300);
+  background:var(--sand-050);
+  position:relative;
+  cursor:pointer;
+  transition:transform .12s ease, border-color .15s ease, background .15s ease;
+}
+.check-btn::after{
+  content:"";
+  position:absolute;inset:3px;
+  border-radius:50%;
+  border:1.5px dashed transparent;
+}
+.check-btn svg{
+  position:absolute;inset:0;margin:auto;
+  width:15px;height:15px;
+  opacity:0;
+  transform:scale(0.5);
+  transition:opacity .12s ease, transform .12s ease;
+}
+.check-row.checked .check-btn{
+  background:var(--forest-700);
+  border-color:var(--forest-700);
+  transform:rotate(-6deg) scale(1.04);
+}
+.check-row.checked .check-btn::after{border-color:rgba(255,255,255,0.35);}
+.check-row.checked .check-btn svg{opacity:1;transform:scale(1) rotate(6deg);}
+.check-text{
+  flex:1;
+  font-size:14px;
+  line-height:1.35;
+  color:var(--ink-900);
+  cursor:pointer;
+  user-select:none;
+}
+.check-row.checked .check-text{color:var(--forest-900);font-weight:600;}
+.check-idx{
+  font-family:var(--font-mono);
+  font-size:10.5px;
+  color:var(--ink-500);
+  width:18px;flex:none;
+}
+
+.items-progress{
+  display:flex;align-items:center;justify-content:space-between;
+  margin-top:12px;
+  padding-top:12px;
+  border-top:1px dashed var(--sand-300);
+}
+.items-progress .count{
+  font-family:var(--font-mono);
+  font-size:12.5px;
+  color:var(--ink-700);
+}
+.items-progress .count b{color:var(--forest-800);font-size:14px;}
+
+/* ---- GPS ---- */
+.gps-box{
+  border:1.5px dashed var(--sand-300);
+  border-radius:var(--radius-m);
+  padding:13px 14px;
+  display:flex;align-items:center;gap:12px;
+}
+.gps-box.has-loc{
+  border-style:solid;
+  border-color:var(--moss-300);
+  background:var(--moss-100);
+}
+.gps-icon{
+  flex:none;width:34px;height:34px;border-radius:50%;
+  background:var(--sand-200);display:flex;align-items:center;justify-content:center;
+  color:var(--ink-700);
+}
+.gps-box.has-loc .gps-icon{background:var(--forest-700);color:var(--sand-050);}
+.gps-info{flex:1;min-width:0;}
+.gps-title{font-size:13.5px;font-weight:600;color:var(--ink-900);}
+.gps-detail{font-family:var(--font-mono);font-size:11.5px;color:var(--ink-500);margin-top:2px;word-break:break-all;}
+.gps-btn{
+  flex:none;
+  border:none;
+  background:var(--forest-800);
+  color:var(--sand-050);
+  font-size:12.5px;
+  font-weight:700;
+  padding:9px 12px;
+  border-radius:999px;
+  cursor:pointer;
+}
+.gps-btn:active{background:var(--forest-950);}
+.gps-btn[disabled]{opacity:0.6;}
+
+/* ---- Buttons ---- */
+.btn-primary{
+  width:100%;
+  border:none;
+  background:linear-gradient(180deg, var(--amber-500), var(--amber-600));
+  color:var(--forest-950);
+  font-family:var(--font-display);
+  font-weight:800;
+  font-size:15.5px;
+  letter-spacing:0.01em;
+  padding:15px 18px;
+  border-radius:999px;
+  cursor:pointer;
+  box-shadow:0 10px 24px -10px rgba(193,132,30,0.6);
+  transition:transform .1s ease;
+}
+.btn-primary:active{transform:scale(0.98);}
+.btn-primary[disabled]{opacity:0.5;box-shadow:none;}
+.btn-secondary{
+  width:100%;
+  border:1.5px solid var(--sand-300);
+  background:var(--white);
+  color:var(--ink-900);
+  font-weight:700;
+  font-size:14px;
+  padding:12px 16px;
+  border-radius:999px;
+  cursor:pointer;
+}
+
+/* ---- Toast / confirmation stamp ---- */
+.stamp-overlay{
+  position:fixed;inset:0;
+  background:rgba(15,32,22,0.72);
+  display:flex;align-items:center;justify-content:center;
+  z-index:100;
+  opacity:0;pointer-events:none;
+  transition:opacity .2s ease;
+}
+.stamp-overlay.show{opacity:1;pointer-events:auto;}
+.stamp-card{
+  background:var(--sand-050);
+  border-radius:var(--radius-l);
+  padding:34px 28px;
+  text-align:center;
+  width:min(300px, 84vw);
+  transform:scale(0.7) rotate(-8deg);
+  transition:transform .28s cubic-bezier(.2,1.4,.4,1);
+}
+.stamp-overlay.show .stamp-card{transform:scale(1) rotate(-2deg);}
+.stamp-ring{
+  width:74px;height:74px;
+  border-radius:50%;
+  border:3px solid var(--forest-700);
+  margin:0 auto 14px;
+  display:flex;align-items:center;justify-content:center;
+  color:var(--forest-700);
+  position:relative;
+}
+.stamp-ring::before{
+  content:"";position:absolute;inset:-7px;
+  border-radius:50%;border:1px dashed var(--forest-700);opacity:0.5;
+}
+.stamp-ring svg{width:34px;height:34px;}
+.stamp-title{font-family:var(--font-display);font-weight:800;font-size:17px;color:var(--forest-900);margin:0 0 4px;}
+.stamp-sub{font-size:13px;color:var(--ink-500);margin:0;}
+
+/* ---- DB view ---- */
+.summary-grid{
+  display:grid;
+  grid-template-columns:repeat(3,1fr);
+  gap:10px;
+  margin-bottom:16px;
+}
+.summary-card{
+  background:var(--forest-900);
+  color:var(--sand-050);
+  border-radius:var(--radius-m);
+  padding:13px 12px;
+}
+.summary-num{font-family:var(--font-mono);font-weight:600;font-size:22px;color:var(--amber-400);}
+.summary-label{font-size:10.5px;color:var(--moss-300);margin-top:3px;line-height:1.25;}
+
+.filter-row{display:flex;gap:8px;margin-bottom:10px;flex-wrap:wrap;}
+.filter-row select, .filter-row input[type=text]{
+  flex:1;min-width:120px;
+  border:1.5px solid var(--sand-300);
+  background:var(--white);
+  border-radius:var(--radius-s);
+  padding:10px 11px;
+  font-size:13.5px;
+  color:var(--ink-900);
+}
+.filter-row select{color:var(--ink-900);}
+
+.export-btn{
+  display:flex;align-items:center;justify-content:center;gap:8px;
+  width:100%;
+  border:1.5px solid var(--forest-700);
+  background:var(--white);
+  color:var(--forest-800);
+  font-weight:700;
+  font-size:13.5px;
+  padding:11px 14px;
+  border-radius:999px;
+  cursor:pointer;
+  margin-bottom:14px;
+}
+.export-btn svg{width:16px;height:16px;}
+.export-btn:active{background:var(--sand-100);}
+
+.record-list{list-style:none;margin:0;padding:0;}
+.record-item{
+  background:var(--white);
+  border:1px solid var(--sand-200);
+  border-radius:var(--radius-m);
+  padding:13px 14px;
+  margin-bottom:9px;
+  cursor:pointer;
+  box-shadow:0 1px 2px rgba(15,32,22,0.04);
+}
+.record-top{display:flex;justify-content:space-between;align-items:flex-start;gap:10px;}
+.record-name{font-weight:700;font-size:14px;color:var(--ink-900);}
+.record-date{font-family:var(--font-mono);font-size:11.5px;color:var(--forest-700);font-weight:600;white-space:nowrap;}
+.record-anp{font-size:12px;color:var(--ink-500);margin-top:3px;}
+.record-bottom{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:8px;}
+.record-badges{display:flex;align-items:center;gap:8px;flex-wrap:wrap;}
+.delete-btn{
+  flex:none;
+  border:none;
+  background:var(--red-100);
+  color:var(--red-600);
+  width:30px;height:30px;
+  border-radius:50%;
+  display:flex;align-items:center;justify-content:center;
+  cursor:pointer;
+}
+.delete-btn svg{width:15px;height:15px;}
+.delete-btn:active{background:var(--red-600);color:var(--white);}
+.pill{
+  font-size:10.5px;font-weight:700;
+  padding:3px 9px;border-radius:999px;
+  background:var(--moss-100);color:var(--forest-800);
+  font-family:var(--font-mono);
+}
+.pill.gps{background:var(--sand-200);color:var(--ink-700);display:flex;align-items:center;gap:4px;}
+.pill.gps svg{width:10px;height:10px;}
+
+.empty-state{
+  text-align:center;
+  padding:44px 20px;
+  color:var(--ink-500);
+}
+.empty-state svg{width:46px;height:46px;margin:0 auto 12px;color:var(--sand-300);}
+.empty-state p{font-size:13.5px;margin:0;}
+
+.loading-row{display:flex;align-items:center;justify-content:center;gap:10px;padding:30px 0;color:var(--ink-500);font-size:13px;}
+.spinner{
+  width:18px;height:18px;border-radius:50%;
+  border:2.5px solid var(--sand-300);
+  border-top-color:var(--forest-700);
+  animation:spin 0.7s linear infinite;
+}
+@keyframes spin{to{transform:rotate(360deg);}}
+
+/* ---- Modal detail ---- */
+.modal-overlay{
+  position:fixed;inset:0;background:rgba(15,32,22,0.55);
+  z-index:90; display:flex;align-items:flex-end;justify-content:center;
+  opacity:0;pointer-events:none;transition:opacity .18s ease;
+}
+.modal-overlay.show{opacity:1;pointer-events:auto;}
+.modal-sheet{
+  width:100%;max-width:560px;
+  background:var(--sand-050);
+  border-radius:22px 22px 0 0;
+  max-height:82vh;overflow-y:auto;
+  padding:20px 18px calc(24px + env(safe-area-inset-bottom));
+  transform:translateY(16px);
+  transition:transform .22s ease;
+}
+.modal-overlay.show .modal-sheet{transform:translateY(0);}
+.modal-handle{width:38px;height:4px;background:var(--sand-300);border-radius:99px;margin:0 auto 16px;}
+.modal-header{display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:14px;}
+.modal-header h3{font-family:var(--font-display);font-size:17px;margin:0 0 3px;color:var(--forest-900);}
+.modal-header .m-sub{font-size:12.5px;color:var(--ink-500);}
+.modal-close{border:none;background:var(--sand-200);width:30px;height:30px;border-radius:50%;font-size:16px;color:var(--ink-700);cursor:pointer;flex:none;}
+.detail-block{margin-bottom:16px;}
+.detail-label{font-size:11px;text-transform:uppercase;letter-spacing:0.05em;color:var(--ink-500);font-weight:700;margin:0 0 6px;}
+.detail-items{display:flex;flex-direction:column;gap:6px;}
+.detail-item{
+  display:flex;align-items:center;gap:8px;
+  font-size:13.5px;color:var(--ink-900);
+  background:var(--moss-100);
+  border-radius:var(--radius-s);
+  padding:8px 10px;
+}
+.detail-item svg{width:14px;height:14px;color:var(--forest-700);flex:none;}
+.detail-text-block{
+  background:var(--white);
+  border:1px solid var(--sand-200);
+  border-radius:var(--radius-s);
+  padding:10px 12px;
+  font-size:13.5px;
+  color:var(--ink-700);
+  line-height:1.5;
+}
+.detail-map-link{
+  display:inline-flex;align-items:center;gap:6px;
+  font-size:12.5px;font-weight:700;color:var(--forest-800);
+  text-decoration:none;
+}
+
+/* Footer note */
+.foot-note{
+  text-align:center;
+  font-size:11px;
+  color:var(--ink-500);
+  padding:6px 20px 24px;
+}
+</style>
+</head>
+<body>
+<div class="app" id="app">
+
+  <div id="storageWarning" style="display:none;background:#B23B30;color:#fff;padding:12px 16px;font-size:12.5px;line-height:1.5;text-align:center;">
+    ⚠️ Esta app no puede guardar datos en este momento. Ábrela desde el enlace que te compartió Claude (no desde el archivo descargado) para que el guardado funcione.
+  </div>
+
+  <div class="topbar">
+    <div class="topbar-row">
+      <div class="seal">
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none">
+          <path d="M12 2L4 5v6c0 5 3.4 8.7 8 10 4.6-1.3 8-5 8-10V5l-8-3z" stroke="#EAB463" stroke-width="1.6" stroke-linejoin="round"/>
+          <path d="M8.5 12.2l2.4 2.4L15.8 9" stroke="#EAB463" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+      </div>
+      <div class="topbar-text">
+        <p class="eyebrow">MARN · Guardarecursos</p>
+        <h1 class="title">Bitácora de Campo</h1>
+        <p class="subtitle">Registro diario de patrullajes y actividades</p>
+      </div>
+    </div>
+    <div class="tabs">
+      <button class="tab active" data-tab="registro" id="tabRegistro">
+        <svg viewBox="0 0 24 24" fill="none"><path d="M9 12l2 2 4-4" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><rect x="3" y="4" width="18" height="17" rx="3" stroke="currentColor" stroke-width="2"/></svg>
+        Nuevo patrullaje
+      </button>
+      <button class="tab" data-tab="db" id="tabDb">
+        <svg viewBox="0 0 24 24" fill="none"><ellipse cx="12" cy="5" rx="8" ry="3" stroke="currentColor" stroke-width="2"/><path d="M4 5v14c0 1.7 3.6 3 8 3s8-1.3 8-3V5" stroke="currentColor" stroke-width="2"/><path d="M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3" stroke="currentColor" stroke-width="2"/></svg>
+        Base de datos
+      </button>
+    </div>
+  </div>
+
+  <!-- ============ VIEW: REGISTRO ============ -->
+  <div class="view" id="viewRegistro">
+
+    <div class="card">
+      <div class="step-label">
+        <span class="step-num">1</span>
+        <h2 class="step-title">¿Quién patrulla hoy?</h2>
+      </div>
+      <p class="step-hint">Busca tu nombre en la lista del personal</p>
+      <div style="margin-top:12px;">
+        <label class="field-label" for="guardaSearch">Nombre del guardarecurso</label>
+        <div class="search-wrap">
+          <input type="text" id="guardaSearch" placeholder="Escribe tu nombre..." autocomplete="off">
+          <div class="search-results" id="searchResults" hidden></div>
+        </div>
+        <div id="selectedGuardaBox"></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="step-label">
+        <span class="step-num">2</span>
+        <h2 class="step-title">Fecha del patrullaje</h2>
+      </div>
+      <label class="field-label" for="fechaInput">Fecha</label>
+      <input type="date" id="fechaInput">
+    </div>
+
+    <div class="card">
+      <div class="step-label">
+        <span class="step-num">3</span>
+        <h2 class="step-title">Actividades realizadas</h2>
+      </div>
+      <p class="step-hint">Marca todas las que apliquen</p>
+      <ul class="checklist" id="checklist" style="margin-top:12px;"></ul>
+      <div class="items-progress">
+        <span class="count"><b id="checkedCount">0</b> de 26 actividades marcadas</span>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="step-label">
+        <span class="step-num">4</span>
+        <h2 class="step-title">Ubicación</h2>
+      </div>
+      <p class="step-hint">Opcional — ayuda a verificar el patrullaje</p>
+      <div class="gps-box" id="gpsBox" style="margin-top:12px;">
+        <div class="gps-icon" id="gpsIcon">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none"><path d="M12 21s7-6.3 7-11.5A7 7 0 0 0 5 9.5C5 14.7 12 21 12 21z" stroke="currentColor" stroke-width="2"/><circle cx="12" cy="9.5" r="2.4" stroke="currentColor" stroke-width="2"/></svg>
+        </div>
+        <div class="gps-info">
+          <div class="gps-title" id="gpsTitle">Sin ubicación capturada</div>
+          <div class="gps-detail" id="gpsDetail"></div>
+        </div>
+        <button class="gps-btn" id="gpsBtn" type="button">Capturar</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="step-label">
+        <span class="step-num">5</span>
+        <h2 class="step-title">Observaciones</h2>
+      </div>
+      <p class="step-hint">Opcional</p>
+      <textarea id="obsInput" style="margin-top:10px;" placeholder="Notas adicionales del patrullaje..."></textarea>
+    </div>
+
+    <button class="btn-primary" id="saveBtn">Guardar patrullaje</button>
+  </div>
+
+  <!-- ============ VIEW: BASE DE DATOS ============ -->
+  <div class="view" id="viewDb" hidden>
+
+    <div class="card" id="pinGate">
+      <div class="step-label">
+        <span class="step-num">
+          <svg width="12" height="12" viewBox="0 0 24 24" fill="none"><rect x="5" y="11" width="14" height="9" rx="2" stroke="currentColor" stroke-width="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3" stroke="currentColor" stroke-width="2"/></svg>
+        </span>
+        <h2 class="step-title">Acceso restringido</h2>
+      </div>
+      <p class="step-hint">Esta sección es solo para la persona encargada de la revisión mensual.</p>
+      <label class="field-label" for="pinInput" style="margin-top:14px;">Clave de acceso</label>
+      <input type="password" id="pinInput" placeholder="••••••••" autocomplete="off" style="letter-spacing:0.15em;text-align:center;font-size:18px;">
+      <p id="pinError" style="display:none;color:var(--red-600);font-size:12.5px;margin:8px 0 0;">Clave incorrecta. Intenta de nuevo.</p>
+      <button class="btn-primary" id="pinSubmitBtn" style="margin-top:14px;">Entrar</button>
+    </div>
+
+    <div id="dbContent" hidden>
+
+    <div class="summary-grid" id="summaryGrid">
+      <div class="summary-card"><div class="summary-num" id="sumTotal">–</div><div class="summary-label">Patrullajes del mes</div></div>
+      <div class="summary-card"><div class="summary-num" id="sumGuardas">–</div><div class="summary-label">Guardas activos</div></div>
+      <div class="summary-card"><div class="summary-num" id="sumAnps">–</div><div class="summary-label">ANP cubiertas</div></div>
+    </div>
+
+    <div class="card">
+      <label class="field-label" for="mesSelect">Mes a revisar</label>
+      <div class="filter-row" style="margin-bottom:12px;">
+        <select id="mesSelect"></select>
+        <select id="areaSelect"><option value="">Todas las áreas</option></select>
+      </div>
+      <div class="filter-row">
+        <input type="text" id="guardaFilter" placeholder="Filtrar por nombre...">
+      </div>
+      <button class="export-btn" id="exportBtn" type="button">
+        <svg viewBox="0 0 24 24" fill="none"><path d="M12 3v13m0 0l-4-4m4 4l4-4M4 20h16" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        Exportar a Excel (.xlsx)
+      </button>
+      <button class="btn-secondary" id="refreshBtn" type="button">Actualizar lista</button>
+    </div>
+
+    <div id="dbListWrap">
+      <div class="loading-row"><div class="spinner"></div> Cargando registros...</div>
+    </div>
+
+    </div><!-- /dbContent -->
+  </div>
+
+  <p class="foot-note">Ministerio de Medio Ambiente y Recursos Naturales — Uso interno</p>
+</div>
+
+<!-- Stamp confirmation -->
+<div class="stamp-overlay" id="stampOverlay">
+  <div class="stamp-card">
+    <div class="stamp-ring">
+      <svg viewBox="0 0 24 24" fill="none"><path d="M5 13l4 4L19 7" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    </div>
+    <p class="stamp-title">Patrullaje registrado</p>
+    <p class="stamp-sub" id="stampSub">Guardado correctamente</p>
+  </div>
+</div>
+
+<!-- Detail modal -->
+<div class="modal-overlay" id="modalOverlay">
+  <div class="modal-sheet" id="modalSheet"></div>
+</div>
+
+<!-- Delete confirmation modal -->
+<div class="modal-overlay" id="deleteOverlay">
+  <div class="modal-sheet">
+    <div class="modal-handle"></div>
+    <div class="modal-header">
+      <div><h3>Eliminar patrullaje</h3><div class="m-sub" id="deleteDetailText"></div></div>
+    </div>
+    <p style="font-size:13.5px;color:var(--ink-700);margin:0 0 18px;">Esta acción no se puede deshacer.</p>
+    <button class="btn-primary" id="deleteConfirmBtn" style="background:linear-gradient(180deg,#C1443A,#9E362D);color:#fff;box-shadow:0 10px 24px -10px rgba(178,59,48,0.55);">Sí, eliminar</button>
+    <button class="btn-secondary" id="deleteCancelBtn" style="margin-top:10px;">Cancelar</button>
+  </div>
+</div>
+
+<script id="data-roster" type="application/json">[{"area": "AREA DE CONSERVACION Y RESERVA DE BIOSFERA APANECA-ILAMATEPEC", "anp": "Complejo San Marcelino", "name": "Alexander Ibáñez Aguilar"}, {"area": "AREA DE CONSERVACION Y RESERVA DE BIOSFERA APANECA-ILAMATEPEC", "anp": "Complejo San Marcelino", "name": "Maximiliano Ibáñez Linares"}, {"area": "AREA DE CONSERVACION Y RESERVA DE BIOSFERA APANECA-ILAMATEPEC", "anp": "Complejo San Marcelino", "name": "Raúl Guerrero Aguilar"}, {"area": "AREA DE CONSERVACION Y RESERVA DE BIOSFERA APANECA-ILAMATEPEC", "anp": "Complejo San Marcelino", "name": "Oscar Noe Santamaría Herrera"}, {"area": "AREA DE CONSERVACION Y RESERVA DE BIOSFERA APANECA-ILAMATEPEC", "anp": "Parque Nacional Complejo Los Volcanes", "name": "Oscar Leonel Delgado Barrientos"}, {"area": "AREA DE CONSERVACION Y RESERVA DE BIOSFERA APANECA-ILAMATEPEC", "anp": "Parque Nacional Complejo Los Volcanes", "name": "Nain Abisai Hernandez Posadas"}, {"area": "AREA DE CONSERVACION Y RESERVA DE BIOSFERA APANECA-ILAMATEPEC", "anp": "Parque Nacional Complejo Los Volcanes", "name": "Álvaro Ernesto Jaco Rosa"}, {"area": "AREA DE CONSERVACION Y RESERVA DE BIOSFERA APANECA-ILAMATEPEC", "anp": "Parque Nacional Complejo Los Volcanes", "name": "Abel Antonio Villeda Rosa"}, {"area": "AREA DE CONSERVACION Y RESERVA DE BIOSFERA APANECA-ILAMATEPEC", "anp": "Parque Nacional Complejo Los Volcanes", "name": "José Roberto González Guerrero"}, {"area": "AREA DE CONSERVACION Y RESERVA DE BIOSFERA APANECA-ILAMATEPEC", "anp": "Parque Nacional Complejo Los Volcanes", "name": "Mateo Andrés Hernandez Méndez"}, {"area": "AREA DE CONSERVACION Y RESERVA DE BIOSFERA APANECA-ILAMATEPEC", "anp": "Espejo de Agua Lago de Coatepeque", "name": "Bruno Jonny Peña Tobar"}, {"area": "AREA DE CONSERVACION Y RESERVA DE BIOSFERA APANECA-ILAMATEPEC", "anp": "Espejo de Agua Lago de Coatepeque", "name": "Dany Ademar Rosa Ramos"}, {"area": "AREA DE CONSERVACION Y RESERVA DE BIOSFERA APANECA-ILAMATEPEC", "anp": "Espejo de Agua Lago de Coatepeque", "name": "Luís Alfonso Escobar Cena"}, {"area": "AREA DE CONSERVACION Y RESERVA DE BIOSFERA APANECA-ILAMATEPEC", "anp": "Espejo de Agua Lago de Coatepeque", "name": "Josué Benjamín Santos Rojas"}, {"area": "AREA DE CONSERVACION Y RESERVA DE BIOSFERA APANECA-ILAMATEPEC", "anp": "Espejo de Agua Lago de Coatepeque", "name": "Luis Alonso Munto Herrera"}, {"area": "AREA DE CONSERVACION Y RESERVA DE BIOSFERA APANECA-ILAMATEPEC", "anp": "Cerro El Águila", "name": "José Alexander Diaz Paula"}, {"area": "AREA DE CONSERVACION Y RESERVA DE BIOSFERA APANECA-ILAMATEPEC", "anp": "Parque Nacional Complejo Los Volcanes", "name": "Rafael Antonio Román Chue"}, {"area": "AREA DE CONSERVACION Y RESERVA DE BIOSFERA APANECA-ILAMATEPEC", "anp": "Parque Nacional Complejo Los Volcanes", "name": "Christian Napoleon Valencia Villalta"}, {"area": "AREA DE CONSERVACION Y RESERVA DE BIOSFERA APANECA-ILAMATEPEC", "anp": "Parque Nacional Complejo Los Volcanes", "name": "Oscar Humberto Marroquín Mendoza"}, {"area": "AREA DE CONSERVACION Y RESERVA DE BIOSFERA APANECA-ILAMATEPEC", "anp": "Parque Nacional Complejo Los Volcanes", "name": "Wilber Edith Clemente Castaneda"}, {"area": "AREA DE CONSERVACION Y RESERVA DE BIOSFERA APANECA-ILAMATEPEC", "anp": "Espejo de Agua Lago de Coatepeque", "name": "Joel Ernesto Rodríguez Consuegra"}, {"area": "AREA DE CONSERVACION Y RESERVA DE BIOSFERA APANECA-ILAMATEPEC", "anp": "Espejo de Agua Lago de Coatepeque", "name": "Glenda Lizeth Pacheco Diaz"}, {"area": "AREA DE CONSERVACION Y RESERVA DE BIOSFERA APANECA-ILAMATEPEC", "anp": "Cerro el Águila", "name": "Alejandro Roberto Guevara Gutiérrez"}, {"area": "AREA DE CONSERVACION Y RESERVA DE BIOSFERA APANECA-ILAMATEPEC", "anp": "Laguna las Ranas", "name": "Amílcar Mendoza Zepeda"}, {"area": "AREA DE CONSERVACION Y RESERVA DE BIOSFERA APANECA-ILAMATEPEC", "anp": "Laguna las Ranas", "name": "Selvin Nolberto Díaz Paula"}, {"area": "AREA DE CONSERVACION ALTO LEMPA", "anp": "Colima", "name": "Adán Antonio Castillo Zepeda"}, {"area": "AREA DE CONSERVACION ALTO LEMPA", "anp": "Colima", "name": "Pedro de Jesús Tobías Rauda"}, {"area": "AREA DE CONSERVACION ALTO LEMPA", "anp": "Colima", "name": "José Luis Girón García"}, {"area": "AREA DE CONSERVACION ALTO LEMPA", "anp": "Santa Barbara", "name": "José Luis Guerra León"}, {"area": "AREA DE CONSERVACION ALTO LEMPA", "anp": "Santa Barbara", "name": "Marlon Ernesto Oliva González"}, {"area": "AREA DE CONSERVACION ALTO LEMPA", "anp": "Santa Barbara", "name": "Jonathan Alfredo Granados Loucel"}, {"area": "AREA DE CONSERVACION ALTO LEMPA", "anp": "Isla Los Pajaros/embalse Cerron Grande", "name": "Eva María Funes García"}, {"area": "AREA DE CONSERVACION ALTO LEMPA", "anp": "Isla Los Pajaros/embalse Cerron Grande", "name": "Miguel Ernesto Pineda Avalos"}, {"area": "AREA DE CONSERVACION ALTO LEMPA", "anp": "Alto Lempa", "name": "Oscar Enrique Lopez"}, {"area": "AREA DE CONSERVACION BAHIA DE JIQUILISCO", "anp": "Complejo de la Bahía de Jiquilisco", "name": "José Dimas Molina"}, {"area": "AREA DE CONSERVACION BAHIA DE JIQUILISCO", "anp": "Complejo de la Bahía de Jiquilisco", "name": "Evangelina Martínez"}, {"area": "AREA DE CONSERVACION BAHIA DE JIQUILISCO", "anp": "Complejo de la Bahía de Jiquilisco", "name": "Eric Alfredo Argueta Hernández"}, {"area": "AREA DE CONSERVACION BAHIA DE JIQUILISCO", "anp": "Complejo de la Bahía de Jiquilisco", "name": "Manuel Antonio Henríquez Serrano"}, {"area": "AREA DE CONSERVACION BAHIA DE JIQUILISCO", "anp": "Complejo de la Bahía de Jiquilisco", "name": "René Armando Flores Argueta"}, {"area": "AREA DE CONSERVACION BAHIA DE JIQUILISCO", "anp": "Complejo Nancuchiname", "name": "German Santos Hernández Castillo"}, {"area": "AREA DE CONSERVACION BAHIA DE JIQUILISCO", "anp": "Complejo Nancuchiname", "name": "José Agustín Ángel Martínez"}, {"area": "AREA DE CONSERVACION BAHIA DE JIQUILISCO", "anp": "Complejo Nancuchiname", "name": "Santos Pedro Martínez Laínez"}, {"area": "AREA DE CONSERVACION BAHIA DE JIQUILISCO", "anp": "Chaguantique", "name": "Edil Arnoldo Luna Castro"}, {"area": "AREA DE CONSERVACION BAHIA DE JIQUILISCO", "anp": "Chaguantique", "name": "Jorge Humberto Fernández Ramírez"}, {"area": "AREA DE CONSERVACION BAHIA DE JIQUILISCO", "anp": "Chaguantique", "name": "Wilbert Antonio Mejía Mejía"}, {"area": "AREA DE CONSERVACION BAHIA DE JIQUILISCO", "anp": "Chaguantique", "name": "Julio Ismael Lozano"}, {"area": "AREA DE CONSERVACION BAHIA DE JIQUILISCO", "anp": "El Caballito, Jucuarán", "name": "Higinio Cruz Hernández"}, {"area": "AREA DE CONSERVACION BAHIA DE JIQUILISCO", "anp": "El Caballito, Jucuarán", "name": "Ever Antonio Rivera Martínez"}, {"area": "AREA DE CONSERVACION BAHIA DE JIQUILISCO", "anp": "Anp y Sitio Ramsar Bahía de Jiquilisco", "name": "Sergio Alexander Reyes Galindo"}, {"area": "AREA DE CONSERVACION BAHIA DE JIQUILISCO", "anp": "Anp y Sitio Ramsar Bahía de Jiquilisco", "name": "José Juventino Pleitez Rodriguez"}, {"area": "AREA DE CONSERVACION BAHIA DE JIQUILISCO", "anp": "Complejo Nancuchiname", "name": "Santos Franklin Mejía Velásquez"}, {"area": "AREA DE CONSERVACION BAHIA DE JIQUILISCO", "anp": "Normandía", "name": "Maira Karina Leiva Nolasco"}, {"area": "AREA DE CONSERVACION BAHIA DE JIQUILISCO", "anp": "Caballito, Jucuarán", "name": "Guillermo Martínez Romero"}, {"area": "AREA DE CONSERVACION BAHIA DE JIQUILISCO", "anp": "Caballito, Jucuarán", "name": "Luis David Muñoz Romero"}, {"area": "AREA DE CONSERVACION BAHIA DE JIQUILISCO", "anp": "Caballito, Jucuarán", "name": "Braulio Concepción Diaz"}, {"area": "AREA DE CONSERVACION Y SITIO RAMSAR JALTEPEQUE-BAJO LEMPA", "anp": "Complejo Escuintla", "name": "Catarino Armando Castro"}, {"area": "AREA DE CONSERVACION Y SITIO RAMSAR JALTEPEQUE-BAJO LEMPA", "anp": "Complejo Escuintla", "name": "Jesús Avendaño Hernández"}, {"area": "AREA DE CONSERVACION Y SITIO RAMSAR JALTEPEQUE-BAJO LEMPA", "anp": "Complejo Escuintla", "name": "Luís Alonso Aguilar Orrego"}, {"area": "AREA DE CONSERVACION Y SITIO RAMSAR JALTEPEQUE-BAJO LEMPA", "anp": "Complejo Escuintla", "name": "Manuel Antonio Hernández Cañas"}, {"area": "AREA DE CONSERVACION Y SITIO RAMSAR JALTEPEQUE-BAJO LEMPA", "anp": "Complejo Escuintla", "name": "Agustín Servelio Osorio Peña"}, {"area": "AREA DE CONSERVACION Y SITIO RAMSAR JALTEPEQUE-BAJO LEMPA", "anp": "Complejo Escuintla", "name": "Sergio Javier Gómez Escobar"}, {"area": "AREA DE CONSERVACION Y SITIO RAMSAR JALTEPEQUE-BAJO LEMPA", "anp": "Isla Tasajera", "name": "Alirio Américo González Peraza"}, {"area": "AREA DE CONSERVACION Y SITIO RAMSAR JALTEPEQUE-BAJO LEMPA", "anp": "Anp Escuintla", "name": "Francisco Antonio Martínez Rodríguez"}, {"area": "AREA DE CONSERVACION Y SITIO RAMSAR JALTEPEQUE-BAJO LEMPA", "anp": "Isla Tasajera", "name": "Cristian Geovany Cruz Rojas"}, {"area": "AREA DE CONSERVACION Y SITIO RAMSAR JALTEPEQUE-BAJO LEMPA", "anp": "Las Nieves", "name": "Leonel Antonio Rivas"}, {"area": "AREA DE CONSERVACION Y SITIO RAMSAR JALTEPEQUE-BAJO LEMPA", "anp": "Las Nieves", "name": "Luis Alonso Ramírez"}, {"area": "AREA DE CONSERVACION Y SITIO RAMSAR JALTEPEQUE-BAJO LEMPA", "anp": "Laguna El Jocotal", "name": "Edwin Leodán Ramírez Guerrero"}, {"area": "AREA DE CONSERVACION Y SITIO RAMSAR JALTEPEQUE-BAJO LEMPA", "anp": "Laguna El Jocotal", "name": "José Amílcar López"}, {"area": "AREA DE CONSERVACION Y SITIO RAMSAR JALTEPEQUE-BAJO LEMPA", "anp": "Laguna El Jocotal", "name": "Miguel Ángel López"}, {"area": "AREA DE CONSERVACION Y SITIO RAMSAR JALTEPEQUE-BAJO LEMPA", "anp": "Las Nieves", "name": "Hector David Lopez Henriquez"}, {"area": "AREA DE CONSERVACION Y SITIO RAMSAR JALTEPEQUE-BAJO LEMPA", "anp": "Laguna El Jocotal", "name": "Héctor Emmanuel Rivas Villanueva"}, {"area": "AREA DE CONSERVACION Y SITIO RAMSAR JALTEPEQUE-BAJO LEMPA", "anp": "Chilanguera", "name": "Noé Alexander Turcios Castro"}, {"area": "AREA DE CONSERVACION Y SITIO RAMSAR JALTEPEQUE-BAJO LEMPA", "anp": "Tehuacán", "name": "Concepción Salinas Díaz"}, {"area": "AREA DE CONSERVACION Y SITIO RAMSAR JALTEPEQUE-BAJO LEMPA", "anp": "La Joya", "name": "Dorotea Vásquez Villalta"}, {"area": "AREA DE CONSERVACION Y SITIO RAMSAR JALTEPEQUE-BAJO LEMPA", "anp": "La Joya", "name": "Núman de los Ángeles Espinoza Paredes"}, {"area": "AREA DE CONSERVACION Y SITIO RAMSAR JALTEPEQUE-BAJO LEMPA", "anp": "La Joya", "name": "José Luis Rivas"}, {"area": "AREA DE CONSERVACION Y SITIO RAMSAR JALTEPEQUE-BAJO LEMPA", "anp": "Tehuacán", "name": "Reina Margarita Guzmán de Muñoz"}, {"area": "AREA DE CONSERVACION Y SITIO RAMSAR JALTEPEQUE-BAJO LEMPA", "anp": "Tehuacán", "name": "Mario Ernesto Clímaco Bolaños"}, {"area": "AREA DE CONSERVACION Y SITIO RAMSAR JALTEPEQUE-BAJO LEMPA", "anp": "La Joya", "name": "Ángel Alfonso Hernández"}, {"area": "AREA DE CONSERVACION Y SITIO RAMSAR JALTEPEQUE-BAJO LEMPA", "anp": "Conchagua", "name": "Coronado Amaya"}, {"area": "AREA DE CONSERVACION Y SITIO RAMSAR JALTEPEQUE-BAJO LEMPA", "anp": "Conchagua", "name": "Rosendo Acosta Mejía"}, {"area": "AREA DE CONSERVACION Y SITIO RAMSAR JALTEPEQUE-BAJO LEMPA", "anp": "Conchagua", "name": "Yoenis Abisai Ramírez Solís"}, {"area": "AREA DE CONSERVACION Y SITIO RAMSAR JALTEPEQUE-BAJO LEMPA", "anp": "punta Amapala", "name": "Jose Neftalí Hernandez Alfaro"}, {"area": "AREA DE CONSERVACION Y SITIO RAMSAR JALTEPEQUE-BAJO LEMPA", "anp": "Complejo de la Bahía de la Unión", "name": "José Santos Álvarez Salvador"}, {"area": "AREA DE CONSERVACION Y SITIO RAMSAR JALTEPEQUE-BAJO LEMPA", "anp": "Conchagua", "name": "José Daniel Castillo Ruiz"}, {"area": "AREA DE CONSERVACION Y SITIO RAMSAR JALTEPEQUE-BAJO LEMPA", "anp": "Complejo de la Bahía de la Unión", "name": "Juan Carlos Deleon"}, {"area": "AREA DE CONSERVACION Y SITIO RAMSAR JALTEPEQUE-BAJO LEMPA", "anp": "Vivero La Cañada", "name": "Pedro Osmin Bonilla Umanzor"}, {"area": "AREA DE CONSERVACION Y SITIO RAMSAR JALTEPEQUE-BAJO LEMPA", "anp": "Costero Marina Punta Amapala", "name": "Luis Alfredo Gavidia Acuña"}, {"area": "AREA DE CONSERVACION Y SITIO RAMSAR JALTEPEQUE-BAJO LEMPA", "anp": "Costero Marina Punta Amapala", "name": "Josué Efraín Gonzales Vásquez"}, {"area": "AREA DE CONSERVACION Y SITIO RAMSAR JALTEPEQUE-BAJO LEMPA", "anp": "Costero Marina Punta Amapala", "name": "Brenda Yasmin Cruz Sanchez"}, {"area": "AREA DE CONSERVACION Y SITIO RAMSAR JALTEPEQUE-BAJO LEMPA", "anp": "Costero Marina Punta Amapala", "name": "Estefanny Odalis Renderos Cruz"}, {"area": "AREA DE CONSERVACION Y SITIO RAMSAR EL IMPOSIBLE-BARRA DE SANTIAGO", "anp": "Sitio Ramsar y Complejo Barra de Santiago", "name": "María Santos Henríquez Jiménez"}, {"area": "AREA DE CONSERVACION Y SITIO RAMSAR EL IMPOSIBLE-BARRA DE SANTIAGO", "anp": "Sitio Ramsar y Complejo Barra de Santiago", "name": "Juan Alberto Henríquez León"}, {"area": "AREA DE CONSERVACION Y SITIO RAMSAR EL IMPOSIBLE-BARRA DE SANTIAGO", "anp": "Sitio Ramsar y Complejo Barra de Santiago", "name": "Juan Alberto Pérez Ramírez"}, {"area": "AREA DE CONSERVACION Y SITIO RAMSAR EL IMPOSIBLE-BARRA DE SANTIAGO", "anp": "Sitio Ramsar y Complejo Barra de Santiago", "name": "Alberto Valentín Castillo"}, {"area": "AREA DE CONSERVACION Y SITIO RAMSAR EL IMPOSIBLE-BARRA DE SANTIAGO", "anp": "Complejo y Parque Nacional el Imposible", "name": "Pablo Medina Arévalo"}, {"area": "AREA DE CONSERVACION Y SITIO RAMSAR EL IMPOSIBLE-BARRA DE SANTIAGO", "anp": "Complejo y Parque Nacional el Imposible", "name": "Bairon Esaú Chinchilla Rodríguez"}, {"area": "AREA DE CONSERVACION Y SITIO RAMSAR EL IMPOSIBLE-BARRA DE SANTIAGO", "anp": "Complejo y Parque Nacional el Imposible", "name": "Jose Armando Quiñonez"}, {"area": "AREA DE CONSERVACION Y SITIO RAMSAR EL IMPOSIBLE-BARRA DE SANTIAGO", "anp": "Complejo y Parque Nacional el Imposible", "name": "Juan Israel Montes Manzanares"}, {"area": "AREA DE CONSERVACION Y SITIO RAMSAR EL IMPOSIBLE-BARRA DE SANTIAGO", "anp": "Complejo y Parque Nacional el Imposible", "name": "Alex Vladimir Velásquez González"}, {"area": "AREA DE CONSERVACION Y SITIO RAMSAR EL IMPOSIBLE-BARRA DE SANTIAGO", "anp": "Complejo y Parque Nacional el Imposible", "name": "Heriberto Álvarez Vásquez"}, {"area": "AREA DE CONSERVACION Y SITIO RAMSAR EL IMPOSIBLE-BARRA DE SANTIAGO", "anp": "Complejo y Parque Nacional el Imposible", "name": "Hazel Eliset Saldaña de Vásquez"}, {"area": "AREA DE CONSERVACION Y SITIO RAMSAR EL IMPOSIBLE-BARRA DE SANTIAGO", "anp": "Santa Rita", "name": "Víctor Manuel Carabantes Alvarado"}, {"area": "AREA DE CONSERVACION Y SITIO RAMSAR EL IMPOSIBLE-BARRA DE SANTIAGO", "anp": "Santa Rita", "name": "Juan Antonio Velásquez Castro"}, {"area": "AREA DE CONSERVACION Y SITIO RAMSAR EL IMPOSIBLE-BARRA DE SANTIAGO", "anp": "Santa Rita", "name": "Israel Antonio Girón García"}, {"area": "AREA DE CONSERVACION Y SITIO RAMSAR EL IMPOSIBLE-BARRA DE SANTIAGO", "anp": "Barra de Santiago", "name": "Alcides Perez González"}, {"area": "AREA DE CONSERVACION Y SITIO RAMSAR EL IMPOSIBLE-BARRA DE SANTIAGO", "anp": "Barra de Santiago", "name": "Eduardo Antonio Orellana Castro"}, {"area": "AREA DE CONSERVACION Y SITIO RAMSAR EL IMPOSIBLE-BARRA DE SANTIAGO", "anp": "Barra de Santiago", "name": "Samuel Antonio Guevara Ramírez"}, {"area": "AREA DE CONSERVACION Y SITIO RAMSAR EL IMPOSIBLE-BARRA DE SANTIAGO", "anp": "Barra de Santiago", "name": "Rafael Antonio Aguilar Álvarez"}, {"area": "AREA DE CONSERVACION Y SITIO RAMSAR EL IMPOSIBLE-BARRA DE SANTIAGO", "anp": "Barra de Santiago", "name": "César Obdulio Almendares Godínez"}, {"area": "AREA DE CONSERVACION Y SITIO RAMSAR EL IMPOSIBLE-BARRA DE SANTIAGO", "anp": "Barra de Santiago", "name": "José Elías Quiñonez Arce"}, {"area": "AREA DE CONSERVACION Y SITIO RAMSAR EL IMPOSIBLE-BARRA DE SANTIAGO", "anp": "Parque Nacional El Imposible", "name": "Samuel Antonio Mendoza Jimenez"}, {"area": "AREA DE CONSERVACION Y SITIO RAMSAR EL IMPOSIBLE-BARRA DE SANTIAGO", "anp": "Parque Nacional El Imposible", "name": "Bessy Eloisa Perez Lue"}, {"area": "AREA DE CONSERVACION Y SITIO RAMSAR EL IMPOSIBLE-BARRA DE SANTIAGO", "anp": "Parque Nacional El Imposible", "name": "Mirna Noemy Mejía Ascencio"}, {"area": "AREA DE CONSERVACION Y SITIO RAMSAR EL IMPOSIBLE-BARRA DE SANTIAGO", "anp": "Parque Nacional El Imposible", "name": "Alejandro del Cid Cabrera"}, {"area": "AREA DE CONSERVACION Y SITIO RAMSAR EL IMPOSIBLE-BARRA DE SANTIAGO", "anp": "Parque Nacional El Imposible", "name": "Rodrigo Alfonso Rosales Castillo"}, {"area": "AREA DE CONSERVACION Y SITIO RAMSAR EL IMPOSIBLE-BARRA DE SANTIAGO", "anp": "Parque Nacional El Imposible", "name": "Leticia Yamileth Campos Gómez"}, {"area": "AREA DE CONSERVACION Y SITIO RAMSAR EL IMPOSIBLE-BARRA DE SANTIAGO", "anp": "Parque Nacional El Imposible", "name": "Marlon Alexander León Magaña"}, {"area": "AREA DE CONSERVACION Y SITIO RAMSAR EL IMPOSIBLE-BARRA DE SANTIAGO", "anp": "Parque Nacional El Imposible", "name": "Oliver Alexander Diaz Sandoval"}, {"area": "AREA DE CONSERVACION Y SITIO RAMSAR EL IMPOSIBLE-BARRA DE SANTIAGO", "anp": "Parque Nacional El Imposible", "name": "Ludir Antonio Gomez Melgar"}, {"area": "AREA DE CONSERVACION Y SITIO RAMSAR EL IMPOSIBLE-BARRA DE SANTIAGO", "anp": "Santa Rita", "name": "Walter Yovanni Velásquez Erazo"}, {"area": "AREA DE CONSERVACION Y SITIO RAMSAR EL IMPOSIBLE-BARRA DE SANTIAGO", "anp": "Santa Rita", "name": "Jose Alfredo Santa Maria Niños"}, {"area": "AREA DE CONSERVACION Y SITIO RAMSAR EL IMPOSIBLE-BARRA DE SANTIAGO", "anp": "Hoja de Sal", "name": "Rudy Ernesto Borja"}, {"area": "AREA DE CONSERVACION COSTA DEL BALSAMO", "anp": "Santa Clara", "name": "Oziel Heraldo Vázquez Garcia"}, {"area": "AREA DE CONSERVACION COSTA DEL BALSAMO", "anp": "San Juan Buena Vista", "name": "Orlando Portillo"}, {"area": "AREA DE CONSERVACION COSTA DEL BALSAMO", "anp": "Complejo Taquillo", "name": "José Alfredo Gómez Orellana"}, {"area": "AREA DE CONSERVACION COSTA DEL BALSAMO", "anp": "Complejo Taquillo", "name": "Yonis López Iraheta"}, {"area": "AREA DE CONSERVACION COSTA DEL BALSAMO", "anp": "Complejo Taquillo", "name": "Marvin Edgardo Melgar Eredia"}, {"area": "AREA DE CONSERVACION COSTA DEL BALSAMO", "anp": "Santa Clara", "name": "Vidal Enrique Ortiz Vásquez"}, {"area": "AREA DE CONSERVACION COSTA DEL BALSAMO", "anp": "Santa Clara", "name": "Karla Gabriela Cienfuegos Benítez"}, {"area": "AREA DE CONSERVACION COSTA DEL BALSAMO", "anp": "Taquillo", "name": "Iván Alexander Cienfuegos Benítez"}, {"area": "AREA DE CONSERVACION COSTA DEL BALSAMO", "anp": "Taquillo", "name": "Wilber Josías de León Menjívar"}, {"area": "AREA DE CONSERVACION EL PLAYON", "anp": "Complejo Volcán de San Salvador", "name": "José Antonio Velásquez Aguilar"}, {"area": "AREA DE CONSERVACION EL PLAYON", "anp": "Complejo Volcán de San Salvador", "name": "Sandra Elizabeth Carpio de Huezo"}, {"area": "AREA DE CONSERVACION EL PLAYON", "anp": "Complejo Volcán de San Salvador", "name": "Gabino Eliseo Arévalo Beltrán"}, {"area": "AREA DE CONSERVACION EL PLAYON", "anp": "Complejo el Playón", "name": "Santos Esteban Martínez Portillo"}, {"area": "AREA DE CONSERVACION EL PLAYON", "anp": "Complejo el Playón", "name": "José Aguedo Quinteros Escobar"}, {"area": "AREA DE CONSERVACION EL PLAYON", "anp": "Complejo el Playón", "name": "Rodrigo Edgardo Sánchez Ramírez"}, {"area": "AREA DE CONSERVACION EL PLAYON", "anp": "Complejo el Playón", "name": "Lázaro Antonio Sánchez Aguilar"}, {"area": "AREA DE CONSERVACION EL PLAYON", "anp": "Complejo el Playón", "name": "Mirian Estela Castaneda Najarro"}, {"area": "AREA DE CONSERVACION EL PLAYON", "anp": "Complejo Volcán de San Salvador", "name": "Oscar Mauricio Flores Arias"}, {"area": "AREA DE CONSERVACION EL PLAYON", "anp": "Vivero La Argentina", "name": "Maynor Emilio Presa Ramírez"}, {"area": "AREA DE CONSERVACION EL PLAYON", "anp": "Chanmico El Playon", "name": "Marta Gloria Hernandez Chavarría"}, {"area": "AREA DE CONSERVACION EL PLAYON", "anp": "Santa clara", "name": "David Alirio Santos Diaz"}, {"area": "AREA DE CONSERVACION EL PLAYON", "anp": "San Juan Buena Vista", "name": "Sandra Rosibel Cruz Hernandez"}, {"area": "AREA DE CONSERVACION EL PLAYON", "anp": "Complejo Taquillo", "name": "Abigail Tatnia Calderón Reyes"}, {"area": "AREA DE CONSERVACION Y SITIO RAMSAR COMPLEJO LOS COBANOS", "anp": "Sitio Ramsar Complejo Los Cobanos", "name": "Mac Sandoval Rivera"}, {"area": "AREA DE CONSERVACION Y SITIO RAMSAR COMPLEJO LOS COBANOS", "anp": "Sitio Ramsar Complejo Los Cobanos", "name": "Cesar Edgardo Ruiz Menéndez"}, {"area": "AREA DE CONSERVACION Y SITIO RAMSAR COMPLEJO LOS COBANOS", "anp": "Sitio Ramsar Complejo Los Cobanos", "name": "Ana María Velásquez Orellana"}, {"area": "AREA DE CONSERVACION Y SITIO RAMSAR COMPLEJO LOS COBANOS", "anp": "Complejo Los Farallones", "name": "José Balmore Mancía Guzmán"}, {"area": "AREA DE CONSERVACION Y SITIO RAMSAR COMPLEJO LOS COBANOS", "anp": "Complejo Los Farallones", "name": "Eduardo Eliseo Cabrera González"}, {"area": "AREA DE CONSERVACION Y SITIO RAMSAR COMPLEJO LOS COBANOS", "anp": "Complejo Los Farallones", "name": "Karen Vanesa Cáceres Carranza"}, {"area": "AREA DE CONSERVACION Y SITIO RAMSAR COMPLEJO LOS COBANOS", "anp": "Complejo Los Farallones", "name": "Wilfredo Isidoro Peña Henríquez"}, {"area": "AREA DE CONSERVACION Y SITIO RAMSAR COMPLEJO LOS COBANOS", "anp": "Complejo Los Farallones", "name": "Edwin Adilson Calderón Marroquín"}, {"area": "AREA DE CONSERVACION Y SITIO RAMSAR COMPLEJO LOS COBANOS", "anp": "Complejo Los Farallones, Sector", "name": "Alba Lorena Contreras Chapetón"}, {"area": "AREA DE CONSERVACION Y SITIO RAMSAR COMPLEJO LOS COBANOS", "anp": "Complejo Los Farallones, Sector", "name": "Marta Alicia Contreras Avalos"}, {"area": "AREA DE CONSERVACION Y SITIO RAMSAR COMPLEJO LOS COBANOS", "anp": "Sitio Ramsar Complejo Los Cobanos", "name": "Saul Emmanuel Campos Moran"}, {"area": "AREA DE CONSERVACION Y SITIO RAMSAR COMPLEJO LOS COBANOS", "anp": "Sitio Ramsar Complejo Los Cobanos", "name": "Max Orlando Campos"}, {"area": "AREA DE CONSERVACION Y SITIO RAMSAR COMPLEJO LOS COBANOS", "anp": "Sitio Ramsar Complejo Los Cobanos", "name": "Roberto Antonio Martínez Najarro"}, {"area": "AREA DE CONSERVACION Y SITIO RAMSAR COMPLEJO LOS COBANOS", "anp": "Sitio Ramsar Complejo Los Cobanos", "name": "Wendy Vanessa Vasquez González"}, {"area": "AREA DE CONSERVACION Y SITIO RAMSAR COMPLEJO LOS COBANOS", "anp": "Sitio Ramsar Complejo Los Cobanos", "name": "Marcos Elizandro González Esquina"}, {"area": "AREA DE CONSERVACION Y SITIO RAMSAR COMPLEJO LOS COBANOS", "anp": "Sitio Ramsar Complejo Los Cobanos", "name": "Wilmer Edgardo Ruiz Esquivel"}, {"area": "AREA DE CONSERVACION Y SITIO RAMSAR COMPLEJO LOS COBANOS", "anp": "Sitio Ramsar Complejo Los Cobanos", "name": "Karla Marisela Rodríguez Varela"}, {"area": "AREA DE CONSERVACION Y SITIO RAMSAR COMPLEJO LOS COBANOS", "anp": "Sitio Ramsar Complejo Los Cobanos", "name": "Silvia Beatriz Jiménez García"}, {"area": "AREA DE CONSERVACION Y SITIO RAMSAR COMPLEJO LOS COBANOS", "anp": "Sitio Ramsar Complejo Los Cobanos", "name": "Alejandro Castro Hernández"}, {"area": "AREA DE CONSERVACION Y SITIO RAMSAR COMPLEJO LOS COBANOS", "anp": "Sitio Ramsar Complejo Los Cobanos", "name": "Carlos Adolfo Jiménez Pineda"}, {"area": "AREA DE CONSERVACION Y SITIO RAMSAR COMPLEJO LOS COBANOS", "anp": "Sitio Ramsar Complejo Los Cobanos", "name": "Erick Manolo Campos Valencia"}, {"area": "AREA DE CONSERVACION Y SITIO RAMSAR COMPLEJO LOS COBANOS", "anp": "Sitio Ramsar Complejo Los Cobanos", "name": "Omni Nehemías Pineda Carranza"}, {"area": "AREA DE CONSERVACION Y SITIO RAMSAR COMPLEJO LOS COBANOS", "anp": "Sitio Ramsar Complejo Los Cobanos", "name": "Robin Alberto Hernandez Escobar"}, {"area": "AREA DE CONSERVACION Y SITIO RAMSAR COMPLEJO LOS COBANOS", "anp": "Sitio Ramsar Complejo Los Cobanos", "name": "Víctor Manuel Corado Miranda"}, {"area": "AREA DE CONSERVACION Y SITIO RAMSAR COMPLEJO LOS COBANOS", "anp": "Complejo Los Farallones", "name": "Jaime Carlos Menjívar"}, {"area": "AREA DE CONSERVACION Y SITIO RAMSAR COMPLEJO LOS COBANOS", "anp": "Complejo Los Farallones", "name": "Nelson Adalberto Tobar Bonilla"}, {"area": "AREA DE CONSERVACION Y SITIO RAMSAR COMPLEJO LOS COBANOS", "anp": "Complejo Los Farallones", "name": "Héctor Salvador Carias Juárez"}, {"area": "AREA DE CONSERVACION Y SITIO RAMSAR COMPLEJO LOS COBANOS", "anp": "Complejo Los Farallones", "name": "Rodolfo Alexander Juárez Carias"}, {"area": "AREA DE CONSERVACION Y SITIO RAMSAR COMPLEJO LOS COBANOS", "anp": "Complejo Los Farallones", "name": "Marlon Antonio García Castro"}, {"area": "AREA DE CONSERVACION Y SITIO RAMSAR COMPLEJO LOS COBANOS", "anp": "Plan de Amayo", "name": "Sandra Vanessa Varela Martínez"}, {"area": "AREA DE CONSERVACION NAHUATERIQUE", "anp": "Complejo Cacahuatique", "name": "Juan Francisco Pineda"}, {"area": "AREA DE CONSERVACION NAHUATERIQUE", "anp": "Complejo Cacahuatique", "name": "Matilde Pineda"}, {"area": "AREA DE CONSERVACION NAHUATERIQUE", "anp": "La Ermita", "name": "Julio Cesar Pereira Hernández"}, {"area": "AREA DE CONSERVACION NAHUATERIQUE", "anp": "La Ermita", "name": "Hermes Leónidas López Ramos"}, {"area": "AREA DE CONSERVACION NAHUATERIQUE", "anp": "La Ermita", "name": "José Serafín Gómez Luna"}, {"area": "AREA DE CONSERVACION NAHUATERIQUE", "anp": "Complejo Cacahuatique", "name": "Berta Alicia Pineda Cabrera"}, {"area": "AREA DE CONSERVACION NAHUATERIQUE", "anp": "La Ermita", "name": "Olga Estefany Pereira Márquez"}, {"area": "AREA DE CONSERVACION NAHUATERIQUE", "anp": "Rio Sapo", "name": "María Sandra Ramos Ingles"}, {"area": "AREA DE CONSERVACION NAHUATERIQUE", "anp": "Rio Sapo", "name": "Mercedes Chicas Chicas"}, {"area": "AREA DE CONSERVACION NAHUATERIQUE", "anp": "Rio Sapo", "name": "Santos Arnulfo Argueta Romero"}, {"area": "AREA DE CONSERVACION Y RESERVA DE BIOSFERA TRIFINIO/ALOTEPEQUE-LA MONTAÑONA", "anp": "Parque Nacional Montecristo", "name": "José Roberto Martínez Aldana"}, {"area": "AREA DE CONSERVACION Y RESERVA DE BIOSFERA TRIFINIO/ALOTEPEQUE-LA MONTAÑONA", "anp": "Parque Nacional Montecristo", "name": "Carlos Noé Tejada Ramírez"}, {"area": "AREA DE CONSERVACION Y RESERVA DE BIOSFERA TRIFINIO/ALOTEPEQUE-LA MONTAÑONA", "anp": "Parque Nacional Montecristo", "name": "Alex Rafael Tejada Ramírez"}, {"area": "AREA DE CONSERVACION Y RESERVA DE BIOSFERA TRIFINIO/ALOTEPEQUE-LA MONTAÑONA", "anp": "Parque Nacional Montecristo", "name": "Karla Beatriz Navarro de Mejía"}, {"area": "AREA DE CONSERVACION Y RESERVA DE BIOSFERA TRIFINIO/ALOTEPEQUE-LA MONTAÑONA", "anp": "Parque Nacional Montecristo", "name": "Francisco Javier Posadas"}, {"area": "AREA DE CONSERVACION Y RESERVA DE BIOSFERA TRIFINIO/ALOTEPEQUE-LA MONTAÑONA", "anp": "Parque Nacional Montecristo", "name": "Aníbal Meza Calderón"}, {"area": "AREA DE CONSERVACION Y RESERVA DE BIOSFERA TRIFINIO/ALOTEPEQUE-LA MONTAÑONA", "anp": "Parque Nacional Montecristo", "name": "Aquileo Matute Gutiérrez"}, {"area": "AREA DE CONSERVACION Y RESERVA DE BIOSFERA TRIFINIO/ALOTEPEQUE-LA MONTAÑONA", "anp": "Parque Nacional Montecristo", "name": "Baltazar Perdomo Posadas"}, {"area": "AREA DE CONSERVACION Y RESERVA DE BIOSFERA TRIFINIO/ALOTEPEQUE-LA MONTAÑONA", "anp": "Parque Nacional Montecristo", "name": "Carlos Alfredo Calderón Molina"}, {"area": "AREA DE CONSERVACION Y RESERVA DE BIOSFERA TRIFINIO/ALOTEPEQUE-LA MONTAÑONA", "anp": "Parque Nacional Montecristo", "name": "Dinora Estela Molina Gutiérrez"}, {"area": "AREA DE CONSERVACION Y RESERVA DE BIOSFERA TRIFINIO/ALOTEPEQUE-LA MONTAÑONA", "anp": "Parque Nacional Montecristo", "name": "Heriberto Molina Ramírez"}, {"area": "AREA DE CONSERVACION Y RESERVA DE BIOSFERA TRIFINIO/ALOTEPEQUE-LA MONTAÑONA", "anp": "Parque Nacional Montecristo", "name": "Ernesto Martínez Meza"}, {"area": "AREA DE CONSERVACION Y RESERVA DE BIOSFERA TRIFINIO/ALOTEPEQUE-LA MONTAÑONA", "anp": "Parque Nacional Montecristo", "name": "Fredi Arnoldo Magaña Duarte"}, {"area": "AREA DE CONSERVACION Y RESERVA DE BIOSFERA TRIFINIO/ALOTEPEQUE-LA MONTAÑONA", "anp": "Parque Nacional Montecristo", "name": "Kaín Jovel Matute Ramos"}, {"area": "AREA DE CONSERVACION Y RESERVA DE BIOSFERA TRIFINIO/ALOTEPEQUE-LA MONTAÑONA", "anp": "Parque Nacional Montecristo", "name": "Marina Trinidad Hernández Carranza"}, {"area": "AREA DE CONSERVACION Y RESERVA DE BIOSFERA TRIFINIO/ALOTEPEQUE-LA MONTAÑONA", "anp": "Parque Nacional Montecristo", "name": "Reynaldo Eleximo Martínez López"}, {"area": "AREA DE CONSERVACION Y RESERVA DE BIOSFERA TRIFINIO/ALOTEPEQUE-LA MONTAÑONA", "anp": "Parque Nacional Montecristo", "name": "Sonia Marisol Carranza Hernández"}, {"area": "AREA DE CONSERVACION Y RESERVA DE BIOSFERA TRIFINIO/ALOTEPEQUE-LA MONTAÑONA", "anp": "Parque Nacional Montecristo", "name": "Víctor Manuel Martínez Meza"}, {"area": "AREA DE CONSERVACION Y RESERVA DE BIOSFERA TRIFINIO/ALOTEPEQUE-LA MONTAÑONA", "anp": "Parque Nacional Montecristo", "name": "Vidal Perdido Martínez"}, {"area": "AREA DE CONSERVACION Y RESERVA DE BIOSFERA TRIFINIO/ALOTEPEQUE-LA MONTAÑONA", "anp": "Parque Nacional Montecristo", "name": "Perla Claribel García Vasquez"}, {"area": "AREA DE CONSERVACION Y RESERVA DE BIOSFERA TRIFINIO/ALOTEPEQUE-LA MONTAÑONA", "anp": "Parque Nacional Montecristo", "name": "Rafael Antonio Carranza Hernández"}, {"area": "AREA DE CONSERVACION Y RESERVA DE BIOSFERA TRIFINIO/ALOTEPEQUE-LA MONTAÑONA", "anp": "Parque Nacional Montecristo", "name": "Kevin Rolando Hernandez Hernandez"}, {"area": "AREA DE CONSERVACION Y RESERVA DE BIOSFERA TRIFINIO/ALOTEPEQUE-LA MONTAÑONA", "anp": "Parque nacional Montecristo", "name": "Laura Gabriela Ramirez Rosales"}, {"area": "AREA DE CONSERVACION Y RESERVA DE BIOSFERA TRIFINIO/ALOTEPEQUE-LA MONTAÑONA", "anp": "Parque nacional Montecristo", "name": "German Cruz Molina Gutierrez"}, {"area": "AREA DE CONSERVACION Y RESERVA DE BIOSFERA TRIFINIO/ALOTEPEQUE-LA MONTAÑONA", "anp": "Parque nacional Montecristo", "name": "Julio Cesar Estrada Magaña"}, {"area": "AREA DE CONSERVACION Y RESERVA DE BIOSFERA TRIFINIO/ALOTEPEQUE-LA MONTAÑONA", "anp": "Parque nacional Montecristo", "name": "Evert Misael Hernandez Lainez"}, {"area": "AREA DE CONSERVACION Y RESERVA DE BIOSFERA TRIFINIO/ALOTEPEQUE-LA MONTAÑONA", "anp": "Hacienda El Cebollal", "name": "Rigoberto Sánchez Escobar"}, {"area": "AREA DE CONSERVACION Y RESERVA DE BIOSFERA TRIFINIO/ALOTEPEQUE-LA MONTAÑONA", "anp": "Hacienda El Roblar", "name": "Misael Antonio Mira Mejía"}, {"area": "AREA DE CONSERVACION Y RESERVA DE BIOSFERA TRIFINIO/ALOTEPEQUE-LA MONTAÑONA", "anp": "Hacienda El Tabacal", "name": "Jose Elías León León"}, {"area": "AREA DE CONSERVACION Y RESERVA DE BIOSFERA TRIFINIO/ALOTEPEQUE-LA MONTAÑONA", "anp": "Hacienda Los Tablones", "name": "Heydi Yamilet Miranda"}, {"area": "AREA DE CONSERVACION TRIFINIO", "anp": "Parque Nacional San Diego y San Felipe Las Barras", "name": "Carlos Ignacio Gutierrez Mejia"}, {"area": "AREA DE CONSERVACION TRIFINIO", "anp": "Parque Nacional San Diego y San Felipe Las Barras", "name": "Edelman Mauricio Posadas Hernandez"}, {"area": "AREA DE CONSERVACION TRIFINIO", "anp": "Parque Nacional San Diego y San Felipe Las Barras", "name": "Dilma Luz Rivas Polanco"}, {"area": "AREA DE CONSERVACION TRIFINIO", "anp": "Parque Nacional San Diego y San Felipe Las Barras", "name": "Amado Gutiérrez Matute"}, {"area": "AREA DE CONSERVACION TRIFINIO", "anp": "Parque Nacional San Diego y San Felipe Las Barras", "name": "Raúl Ernesto Arriaga Palma"}, {"area": "AREA DE CONSERVACION TRIFINIO", "anp": "Parque Nacional San Diego y San Felipe Las Barras", "name": "Romilio Esaú Bautista Méndez"}, {"area": "AREA DE CONSERVACION TRIFINIO", "anp": "Parque Nacional San Diego y San Felipe Las Barras", "name": "Erika Beatriz Marciano Godoy"}, {"area": "AREA DE CONSERVACION TRIFINIO", "anp": "Parque Nacional San Diego y San Felipe Las Barras", "name": "Sarahí Liseth Santos Mejía"}, {"area": "AREA DE CONSERVACION VOLCAN CHINGO", "anp": "La Magdalena", "name": "Neftalí Barrera Lemus"}, {"area": "AREA DE CONSERVACION VOLCAN CHINGO", "anp": "La Magdalena", "name": "Armida Guadalupe Barrera de Escobar"}, {"area": "AREA DE CONSERVACION VOLCAN CHINGO", "anp": "La Magdalena", "name": "Billy Oswaldo Aragón Guzmán"}, {"area": "AREA DE CONSERVACION VOLCAN CHINGO", "anp": "La Criba- Caliche", "name": "Marvin Armando Rivas Linares"}, {"area": "AREA DE CONSERVACION VOLCAN CHINGO", "anp": "Paraje Galán", "name": "Wilfredo Alonso Rivas Corea"}, {"area": "AREA DE CONSERVACION VOLCAN CHINGO", "anp": "San Jerónimo", "name": "Héctor Antonio Lima Sandoval"}, {"area": "AREA DE CONSERVACION VOLCAN CHINGO", "anp": "San Jerónimo", "name": "José Luis Flores Flores"}, {"area": "AREA DE CONSERVACION VOLCAN CHINGO", "anp": "La Labor", "name": "Nery Alberto Cinco"}, {"area": "AREA DE CONSERVACION VOLCAN CHINGO", "anp": "La Labor", "name": "Arely Yamileth Vasquez Lima"}, {"area": "OFICINAS CENTRALES", "anp": "La Magdalena", "name": "Jorge Alberto Valle Hernandez"}, {"area": "OFICINAS CENTRALES", "anp": "Oficinas DEB/Arboles Para El Salvador", "name": "Magaly Stephany Flores Arriola"}, {"area": "OFICINAS CENTRALES", "anp": "Oficinas Centrales /Trasporte", "name": "Laura Cristina Asuncion de Zeledon"}, {"area": "OFICINAS CENTRALES", "anp": "Oficinas Centrales/Servicios Generales", "name": "Luis Enrique Vasquez Vasquez"}, {"area": "VETERINARIA MARN", "anp": "VETERINARIA MARN", "name": "Eduardo Renderos Ortiz"}, {"area": "VETERINARIA MARN", "anp": "VETERINARIA MARN", "name": "Josué Francisco López Pineda"}, {"area": "VETERINARIA MARN", "anp": "VETERINARIA MARN", "name": "Hazel Elizabeth Guevara Aguilar"}, {"area": "VETERINARIA MARN", "anp": "VETERINARIA MARN", "name": "Frank Gerardo Crespín Grande"}, {"area": "AREA DE CONSERVACION IMPOSIBLE-BARRA DE SANTIAGO", "anp": "Brra de Santiago: Manglares, Estuarios y otros(RAMSAR)", "name": "Marvin Alexander Gonzalez"}, {"area": "AREA DE CONSERVACION IMPOSIBLE-BARRA DE SANTIAGO", "anp": "Brra de Santiago: Manglares, Estuarios y otros(RAMSAR)", "name": "Reynaldo Luna Menjivar"}, {"area": "AREA DE CONSERVACION IMPOSIBLE-BARRA DE SANTIAGO", "anp": "Brra de Santiago: Manglares, Estuarios y otros(RAMSAR)", "name": "Anfernee Aldair Moran Castro"}, {"area": "AREA DE CONSERVACION IMPOSIBLE-BARRA DE SANTIAGO", "anp": "Brra de Santiago: Manglares, Estuarios y otros(RAMSAR)", "name": "Hector Mauricio Moran"}]</script>
+<script id="data-items" type="application/json">["Apoyo Seguridad y Vigilancia MARN Instalaciones del MARN", "Asesoramiento, Acompañamiento, Planificacion de Actividades", "Atención a Visitación Turística de ANPs", "Capacitaciones o Talleres", "Exposiciones y/o Participación con otras Instituciones", "Incendios Forestales", "Inspecciones", "Manejo de Especies Invasoras (Cormoranes, otras)", "Manejo de Especies Invasoras (Ninfa de Agua, etc.)", "Manejo y Atención de Vida Silvestre y Marina (Traslado y/o Liberación de Especies)", "Mantenimiento a otras Áreas del ANP", "Mantenimiento de Viveros", "Monitoreo de Huevos de Tortugas Marinas", "Monitoreo de Venados (Odocoileus Virginianus)", "Monitoreo y Manejo de Cocodrilos y Caimanes", "Monitoreo y Manejo de Lora Nuca Amarilla", "Mantenimiento (Brechas, Limpieza de Maleza, otras)", "Manejo y Monitoreo de Felinos", "Misiones Oficiales Fuera del País", "Patrullajes en Conjunto", "Patrullajes Protección y Vigilancia", "Plan Cero Basura", "Reforestaciones (Árboles para El Salvador)", "Tratamiento de Drenaje Ácido", "Turnos de Vigilancia en Centros de Operación", "Apoyo a Diferentes Direcciones del MARN"]</script>
+<script>
+(function(){
+  "use strict";
+
+  // ---------- DATA ----------
+  var ROSTER = JSON.parse(document.getElementById('data-roster').textContent);
+  var ITEMS = JSON.parse(document.getElementById('data-items').textContent);
+
+  function normalize(s){
+    return (s||'').toString().normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().trim();
+  }
+
+  // ---------- STORAGE AVAILABILITY ----------
+  var STORAGE_AVAILABLE = (typeof window.storage !== 'undefined' && window.storage !== null);
+  if(!STORAGE_AVAILABLE){
+    var warnEl = document.getElementById('storageWarning');
+    if(warnEl) warnEl.style.display = 'block';
+    console.error('window.storage no está disponible en este contexto. La app debe abrirse desde el enlace/artefacto de Claude, no como archivo local.');
+  }
+
+  // ---------- STORAGE HELPERS ----------
+  async function storageSet(key, value, shared){
+    if(!STORAGE_AVAILABLE) return {ok:false, reason:'unavailable'};
+    try{
+      var res = await window.storage.set(key, JSON.stringify(value), !!shared);
+      return {ok: !!res, reason: res ? null : 'empty-response'};
+    }catch(e){
+      console.error('storage.set error', key, e);
+      return {ok:false, reason:'exception', error:e};
+    }
+  }
+  async function storageGet(key, shared){
+    if(!STORAGE_AVAILABLE) return null;
+    try{
+      var res = await window.storage.get(key, !!shared);
+      if(!res) return null;
+      return JSON.parse(res.value);
+    }catch(e){
+      return null;
+    }
+  }
+  async function storageList(prefix, shared){
+    if(!STORAGE_AVAILABLE) return [];
+    try{
+      var res = await window.storage.list(prefix, !!shared);
+      return (res && res.keys) ? res.keys : [];
+    }catch(e){
+      console.error('storage.list error', e);
+      return [];
+    }
+  }
+
+  // ---------- STATE ----------
+  var state = {
+    selectedGuarda: null, // {name, anp, area}
+    checked: new Array(ITEMS.length).fill(false),
+    gps: null, // {lat, lng, accuracy}
+    gpsStatus: 'idle' // idle | loading | ok | error
+  };
+
+  // ================= TABS =================
+  var tabRegistro = document.getElementById('tabRegistro');
+  var tabDb = document.getElementById('tabDb');
+  var viewRegistro = document.getElementById('viewRegistro');
+  var viewDb = document.getElementById('viewDb');
+  var dbLoaded = false;
+
+  // ---- PIN gate for Base de datos ----
+  var DB_PIN = 'valle26';
+  var dbUnlocked = false;
+  var pinGate = document.getElementById('pinGate');
+  var dbContent = document.getElementById('dbContent');
+  var pinInput = document.getElementById('pinInput');
+  var pinError = document.getElementById('pinError');
+  var pinSubmitBtn = document.getElementById('pinSubmitBtn');
+
+  function tryUnlock(){
+    if(pinInput.value === DB_PIN){
+      dbUnlocked = true;
+      pinGate.hidden = true;
+      dbContent.hidden = false;
+      pinInput.value = '';
+      pinError.style.display = 'none';
+      if(!dbLoaded){
+        dbLoaded = true;
+        initDbView();
+      }
+    } else {
+      pinError.style.display = 'block';
+      pinInput.value = '';
+      pinInput.focus();
+    }
+  }
+  pinSubmitBtn.addEventListener('click', tryUnlock);
+  pinInput.addEventListener('keydown', function(e){ if(e.key === 'Enter') tryUnlock(); });
+
+  tabRegistro.addEventListener('click', function(){ switchTab('registro'); });
+  tabDb.addEventListener('click', function(){ switchTab('db'); });
+
+  function switchTab(tab){
+    if(tab === 'registro'){
+      tabRegistro.classList.add('active');
+      tabDb.classList.remove('active');
+      viewRegistro.hidden = false;
+      viewDb.hidden = true;
+    } else {
+      tabDb.classList.add('active');
+      tabRegistro.classList.remove('active');
+      viewDb.hidden = false;
+      viewRegistro.hidden = true;
+      if(dbUnlocked){
+        pinGate.hidden = true;
+        dbContent.hidden = false;
+      } else {
+        pinGate.hidden = false;
+        dbContent.hidden = true;
+        setTimeout(function(){ pinInput.focus(); }, 50);
+      }
+    }
+  }
+
+  // ================= REGISTRO: BUSCADOR DE GUARDA =================
+  var guardaSearch = document.getElementById('guardaSearch');
+  var searchResults = document.getElementById('searchResults');
+  var selectedGuardaBox = document.getElementById('selectedGuardaBox');
+
+  guardaSearch.addEventListener('input', function(){
+    var q = normalize(guardaSearch.value);
+    if(q.length < 2){ searchResults.hidden = true; searchResults.innerHTML=''; return; }
+    var matches = ROSTER.filter(function(r){ return normalize(r.name).indexOf(q) !== -1; }).slice(0, 8);
+    renderSearchResults(matches);
+  });
+  guardaSearch.addEventListener('focus', function(){
+    if(guardaSearch.value.trim().length >= 2 && searchResults.innerHTML) searchResults.hidden = false;
+  });
+  document.addEventListener('click', function(e){
+    if(!e.target.closest('.search-wrap')) searchResults.hidden = true;
+  });
+
+  function renderSearchResults(matches){
+    if(matches.length === 0){
+      searchResults.innerHTML = '<div class="search-empty">No se encontró ningún guardarecurso con ese nombre.</div>';
+      searchResults.hidden = false;
+      return;
+    }
+    searchResults.innerHTML = matches.map(function(r, i){
+      return '<div class="search-item" data-idx="'+i+'">'+
+        '<div class="name">'+escapeHtml(r.name)+'</div>'+
+        '<div class="meta">'+escapeHtml(r.anp)+'</div>'+
+      '</div>';
+    }).join('');
+    searchResults.hidden = false;
+    Array.prototype.forEach.call(searchResults.querySelectorAll('.search-item'), function(el, i){
+      el.addEventListener('click', function(){
+        selectGuarda(matches[i]);
+        searchResults.hidden = true;
+      });
+    });
+  }
+
+  function selectGuarda(g){
+    state.selectedGuarda = g;
+    guardaSearch.value = '';
+    var initials = g.name.split(' ').filter(Boolean).slice(0,2).map(function(w){return w[0];}).join('').toUpperCase();
+    selectedGuardaBox.innerHTML =
+      '<div class="selected-guarda">'+
+        '<div class="avatar">'+escapeHtml(initials)+'</div>'+
+        '<div class="info">'+
+          '<div class="g-name">'+escapeHtml(g.name)+'</div>'+
+          '<div class="g-anp">'+escapeHtml(g.anp)+'</div>'+
+          '<div class="g-area">'+escapeHtml(g.area||'')+'</div>'+
+        '</div>'+
+        '<button class="clear-guarda" type="button" id="clearGuardaBtn" aria-label="Quitar selección">&times;</button>'+
+      '</div>';
+    document.getElementById('clearGuardaBtn').addEventListener('click', function(){
+      state.selectedGuarda = null;
+      selectedGuardaBox.innerHTML = '';
+    });
+  }
+
+  function escapeHtml(s){
+    return (s||'').toString().replace(/[&<>"']/g, function(c){
+      return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];
+    });
+  }
+
+  // ================= REGISTRO: FECHA =================
+  var fechaInput = document.getElementById('fechaInput');
+  (function(){
+    var today = new Date();
+    var iso = today.getFullYear()+'-'+String(today.getMonth()+1).padStart(2,'0')+'-'+String(today.getDate()).padStart(2,'0');
+    fechaInput.value = iso;
+    fechaInput.max = iso;
+  })();
+
+  // ================= REGISTRO: CHECKLIST =================
+  var checklistEl = document.getElementById('checklist');
+  var checkedCountEl = document.getElementById('checkedCount');
+
+  function renderChecklist(){
+    checklistEl.innerHTML = ITEMS.map(function(text, i){
+      return '<li class="check-row" data-i="'+i+'">'+
+        '<button type="button" class="check-btn" aria-label="Marcar actividad">'+
+          '<svg viewBox="0 0 24 24" fill="none"><path d="M5 13l4 4L19 7" stroke="white" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>'+
+        '</button>'+
+        '<span class="check-idx">'+String(i+1).padStart(2,'0')+'</span>'+
+        '<span class="check-text">'+escapeHtml(text)+'</span>'+
+      '</li>';
+    }).join('');
+    Array.prototype.forEach.call(checklistEl.querySelectorAll('.check-row'), function(row){
+      row.addEventListener('click', function(){
+        var i = parseInt(row.getAttribute('data-i'), 10);
+        state.checked[i] = !state.checked[i];
+        row.classList.toggle('checked', state.checked[i]);
+        updateCheckedCount();
+      });
+    });
+    updateCheckedCount();
+  }
+  function updateCheckedCount(){
+    var n = state.checked.filter(Boolean).length;
+    checkedCountEl.textContent = n;
+  }
+  renderChecklist();
+
+  // ================= REGISTRO: GPS =================
+  var gpsBox = document.getElementById('gpsBox');
+  var gpsIcon = document.getElementById('gpsIcon');
+  var gpsTitle = document.getElementById('gpsTitle');
+  var gpsDetail = document.getElementById('gpsDetail');
+  var gpsBtn = document.getElementById('gpsBtn');
+
+  gpsBtn.addEventListener('click', function(){
+    if(!('geolocation' in navigator)){
+      state.gpsStatus = 'error';
+      gpsTitle.textContent = 'Ubicación no disponible en este dispositivo';
+      gpsDetail.textContent = '';
+      return;
+    }
+    state.gpsStatus = 'loading';
+    gpsBtn.disabled = true;
+    gpsBtn.textContent = 'Ubicando...';
+    gpsTitle.textContent = 'Obteniendo ubicación...';
+    gpsDetail.textContent = '';
+
+    navigator.geolocation.getCurrentPosition(function(pos){
+      state.gps = {
+        lat: Math.round(pos.coords.latitude*100000)/100000,
+        lng: Math.round(pos.coords.longitude*100000)/100000,
+        accuracy: Math.round(pos.coords.accuracy)
+      };
+      state.gpsStatus = 'ok';
+      gpsBox.classList.add('has-loc');
+      gpsTitle.textContent = 'Ubicación capturada';
+      gpsDetail.textContent = state.gps.lat+', '+state.gps.lng+' (±'+state.gps.accuracy+'m)';
+      gpsIcon.innerHTML = '<svg width="17" height="17" viewBox="0 0 24 24" fill="none"><path d="M5 13l4 4L19 7" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+      gpsBtn.disabled = false;
+      gpsBtn.textContent = 'Actualizar';
+    }, function(err){
+      state.gpsStatus = 'error';
+      gpsBtn.disabled = false;
+      gpsBtn.textContent = 'Reintentar';
+      gpsTitle.textContent = 'No se pudo obtener la ubicación';
+      gpsDetail.textContent = 'Puedes continuar sin ella.';
+    }, {enableHighAccuracy:true, timeout:12000, maximumAge:60000});
+  });
+
+  // ================= REGISTRO: GUARDAR =================
+  var saveBtn = document.getElementById('saveBtn');
+  var obsInput = document.getElementById('obsInput');
+  var stampOverlay = document.getElementById('stampOverlay');
+  var stampSub = document.getElementById('stampSub');
+
+  saveBtn.addEventListener('click', async function(){
+    if(!state.selectedGuarda){
+      alert('Selecciona el nombre del guardarecurso antes de guardar.');
+      guardaSearch.focus();
+      return;
+    }
+    if(!fechaInput.value){
+      alert('Selecciona la fecha del patrullaje.');
+      return;
+    }
+    var markedItems = ITEMS.filter(function(t,i){ return state.checked[i]; });
+    if(markedItems.length === 0 && !saveBtn.dataset.confirmedEmpty){
+      saveBtn.dataset.confirmedEmpty = '1';
+      saveBtn.textContent = 'Sin actividades — toca de nuevo para guardar';
+      setTimeout(function(){
+        delete saveBtn.dataset.confirmedEmpty;
+        if(saveBtn.textContent.indexOf('toca de nuevo') !== -1) saveBtn.textContent = 'Guardar patrullaje';
+      }, 4000);
+      return;
+    }
+    delete saveBtn.dataset.confirmedEmpty;
+
+    saveBtn.disabled = true;
+    saveBtn.textContent = 'Guardando...';
+
+    var record = {
+      guarda: state.selectedGuarda.name,
+      anp: state.selectedGuarda.anp,
+      area: state.selectedGuarda.area || '',
+      fecha: fechaInput.value,
+      items: markedItems,
+      gps: state.gps,
+      observaciones: (obsInput.value||'').trim(),
+      registradoEn: new Date().toISOString()
+    };
+
+    var rand = Math.random().toString(36).slice(2,10);
+    var key = 'p:' + record.fecha + ':' + rand;
+
+    var result = await storageSet(key, record, true);
+
+    saveBtn.disabled = false;
+    saveBtn.textContent = 'Guardar patrullaje';
+
+    if(result.ok){
+      stampSub.textContent = record.guarda + ' — ' + formatFechaLarga(record.fecha);
+      stampOverlay.classList.add('show');
+      setTimeout(function(){ stampOverlay.classList.remove('show'); }, 1600);
+      resetForm();
+    } else if(result.reason === 'unavailable'){
+      alert('Esta app no puede guardar datos porque se abrió como archivo local. Pide el enlace de la app y ábrelo desde ahí (en Chrome, no descargando el archivo).');
+    } else {
+      alert('No se pudo guardar el patrullaje. Verifica tu conexión a internet e intenta de nuevo.');
+    }
+  });
+
+  function resetForm(){
+    state.selectedGuarda = null;
+    state.checked = new Array(ITEMS.length).fill(false);
+    state.gps = null;
+    state.gpsStatus = 'idle';
+    selectedGuardaBox.innerHTML = '';
+    guardaSearch.value = '';
+    obsInput.value = '';
+    renderChecklist();
+    gpsBox.classList.remove('has-loc');
+    gpsTitle.textContent = 'Sin ubicación capturada';
+    gpsDetail.textContent = '';
+    gpsBtn.textContent = 'Capturar';
+    gpsIcon.innerHTML = '<svg width="17" height="17" viewBox="0 0 24 24" fill="none"><path d="M12 21s7-6.3 7-11.5A7 7 0 0 0 5 9.5C5 14.7 12 21 12 21z" stroke="currentColor" stroke-width="2"/><circle cx="12" cy="9.5" r="2.4" stroke="currentColor" stroke-width="2"/></svg>';
+    var today = new Date();
+    var iso = today.getFullYear()+'-'+String(today.getMonth()+1).padStart(2,'0')+'-'+String(today.getDate()).padStart(2,'0');
+    fechaInput.value = iso;
+  }
+
+  function formatFechaLarga(iso){
+    var meses = ['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'];
+    var parts = iso.split('-');
+    return parseInt(parts[2],10)+' de '+meses[parseInt(parts[1],10)-1]+' de '+parts[0];
+  }
+
+  // ================= BASE DE DATOS =================
+  var mesSelect = document.getElementById('mesSelect');
+  var areaSelect = document.getElementById('areaSelect');
+  var guardaFilter = document.getElementById('guardaFilter');
+  var dbListWrap = document.getElementById('dbListWrap');
+  var refreshBtn = document.getElementById('refreshBtn');
+  var exportBtn = document.getElementById('exportBtn');
+  var sumTotal = document.getElementById('sumTotal');
+  var sumGuardas = document.getElementById('sumGuardas');
+  var sumAnps = document.getElementById('sumAnps');
+
+  var allRecordsForMonth = []; // {key, ...record}
+
+  function populateMesSelect(){
+    var meses = ['Ene','Feb','Mar','Abr','May','Jun','Jul','Ago','Sep','Oct','Nov','Dic'];
+    var now = new Date();
+    var opts = [];
+    for(var i=0;i<12;i++){
+      var d = new Date(now.getFullYear(), now.getMonth()-i, 1);
+      var ym = d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0');
+      opts.push('<option value="'+ym+'">'+meses[d.getMonth()]+' '+d.getFullYear()+'</option>');
+    }
+    opts.push('<option value="">Todo el historial</option>');
+    mesSelect.innerHTML = opts.join('');
+  }
+
+  function populateAreaSelect(){
+    var areas = Array.from(new Set(ROSTER.map(function(r){return r.area;}))).filter(Boolean).sort();
+    areaSelect.innerHTML = '<option value="">Todas las áreas</option>' +
+      areas.map(function(a){ return '<option value="'+escapeHtml(a)+'">'+escapeHtml(titleCase(a))+'</option>'; }).join('');
+  }
+  function titleCase(s){
+    return s.toLowerCase().replace(/\b\w/g, function(c){return c.toUpperCase();});
+  }
+
+  async function loadMonthRecords(){
+    dbListWrap.innerHTML = '<div class="loading-row"><div class="spinner"></div> Cargando registros...</div>';
+    var ym = mesSelect.value;
+    var prefix = ym ? ('p:' + ym) : 'p:';
+    var keys = await storageList(prefix, true);
+    var records = await Promise.all(keys.map(async function(k){
+      var val = await storageGet(k, true);
+      if(!val) return null;
+      val._key = k;
+      return val;
+    }));
+    allRecordsForMonth = records.filter(Boolean).sort(function(a,b){
+      return (b.fecha+b.registradoEn).localeCompare(a.fecha+a.registradoEn);
+    });
+    renderDbList();
+  }
+
+  function getFilteredRecords(){
+    var area = areaSelect.value;
+    var q = normalize(guardaFilter.value);
+    return allRecordsForMonth.filter(function(r){
+      if(area && r.area !== area) return false;
+      if(q && normalize(r.guarda).indexOf(q) === -1) return false;
+      return true;
+    });
+  }
+
+  function renderSummary(list){
+    sumTotal.textContent = list.length;
+    sumGuardas.textContent = new Set(list.map(function(r){return r.guarda;})).size;
+    sumAnps.textContent = new Set(list.map(function(r){return r.anp;})).size;
+  }
+
+  function renderDbList(){
+    var list = getFilteredRecords();
+    renderSummary(list);
+
+    if(list.length === 0){
+      dbListWrap.innerHTML = '<div class="empty-state">'+
+        '<svg viewBox="0 0 24 24" fill="none"><ellipse cx="12" cy="5" rx="8" ry="3" stroke="currentColor" stroke-width="1.6"/><path d="M4 5v14c0 1.7 3.6 3 8 3s8-1.3 8-3V5" stroke="currentColor" stroke-width="1.6"/></svg>'+
+        '<p>No hay patrullajes registrados con estos filtros.</p>'+
+      '</div>';
+      return;
+    }
+
+    var html = '<ul class="record-list">' + list.map(function(r, idx){
+      var gpsPill = r.gps ? '<span class="pill gps"><svg viewBox="0 0 24 24" fill="none"><path d="M12 21s7-6.3 7-11.5A7 7 0 0 0 5 9.5C5 14.7 12 21 12 21z" stroke="currentColor" stroke-width="2"/></svg>GPS</span>' : '';
+      return '<li class="record-item" data-idx="'+idx+'">'+
+        '<div class="record-top">'+
+          '<div><div class="record-name">'+escapeHtml(r.guarda)+'</div>'+
+          '<div class="record-anp">'+escapeHtml(r.anp)+'</div></div>'+
+          '<div class="record-date">'+r.fecha+'</div>'+
+        '</div>'+
+        '<div class="record-bottom">'+
+          '<div class="record-badges">'+
+            '<span class="pill">'+r.items.length+' actividades</span>'+
+            gpsPill+
+          '</div>'+
+          '<button type="button" class="delete-btn" data-del-idx="'+idx+'" aria-label="Eliminar patrullaje">'+
+            '<svg viewBox="0 0 24 24" fill="none"><path d="M4 7h16M9 7V5a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v2m-8 0l1 13a2 2 0 0 0 2 2h4a2 2 0 0 0 2-2l1-13" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>'+
+          '</button>'+
+        '</div>'+
+      '</li>';
+    }).join('') + '</ul>';
+
+    dbListWrap.innerHTML = html;
+    Array.prototype.forEach.call(dbListWrap.querySelectorAll('.record-item'), function(el){
+      el.addEventListener('click', function(){
+        openDetail(list[parseInt(el.getAttribute('data-idx'),10)]);
+      });
+    });
+    Array.prototype.forEach.call(dbListWrap.querySelectorAll('.delete-btn'), function(el){
+      el.addEventListener('click', function(e){
+        e.stopPropagation();
+        var rec = list[parseInt(el.getAttribute('data-del-idx'),10)];
+        deleteRecord(rec);
+      });
+    });
+  }
+
+  // ---- Delete confirmation (custom modal, not browser confirm()) ----
+  var deleteOverlay = document.getElementById('deleteOverlay');
+  var deleteDetailText = document.getElementById('deleteDetailText');
+  var deleteConfirmBtn = document.getElementById('deleteConfirmBtn');
+  var deleteCancelBtn = document.getElementById('deleteCancelBtn');
+  var pendingDeleteRec = null;
+
+  function askDeleteRecord(rec){
+    pendingDeleteRec = rec;
+    deleteDetailText.textContent = rec.guarda + ' — ' + rec.fecha;
+    deleteOverlay.classList.add('show');
+  }
+  function closeDeleteOverlay(){
+    deleteOverlay.classList.remove('show');
+    pendingDeleteRec = null;
+    deleteConfirmBtn.disabled = false;
+    deleteConfirmBtn.textContent = 'Sí, eliminar';
+  }
+  deleteCancelBtn.addEventListener('click', closeDeleteOverlay);
+  deleteOverlay.addEventListener('click', function(e){ if(e.target === deleteOverlay) closeDeleteOverlay(); });
+
+  deleteConfirmBtn.addEventListener('click', async function(){
+    if(!pendingDeleteRec) return;
+    var rec = pendingDeleteRec;
+
+    if(!STORAGE_AVAILABLE){
+      alert('No se puede eliminar: el almacenamiento no está disponible. Abre la app desde el enlace publicado, no como archivo local.');
+      return;
+    }
+
+    deleteConfirmBtn.disabled = true;
+    deleteConfirmBtn.textContent = 'Eliminando...';
+
+    try{
+      await window.storage.delete(rec._key, true);
+    }catch(e){
+      console.error('delete error', e);
+      deleteConfirmBtn.disabled = false;
+      deleteConfirmBtn.textContent = 'Sí, eliminar';
+      alert('No se pudo eliminar el patrullaje. Verifica tu conexión e intenta de nuevo.');
+      return;
+    }
+
+    allRecordsForMonth = allRecordsForMonth.filter(function(r){ return r._key !== rec._key; });
+    closeDeleteOverlay();
+    renderDbList();
+  });
+
+  async function deleteRecord(rec){
+    askDeleteRecord(rec);
+  }
+
+  // ---- Detail modal ----
+  var modalOverlay = document.getElementById('modalOverlay');
+  var modalSheet = document.getElementById('modalSheet');
+
+  function openDetail(r){
+    var itemsHtml = r.items.length ? r.items.map(function(t){
+      return '<div class="detail-item"><svg viewBox="0 0 24 24" fill="none"><path d="M5 13l4 4L19 7" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>'+escapeHtml(t)+'</div>';
+    }).join('') : '<div class="detail-item">Ninguna actividad marcada</div>';
+
+    var gpsHtml = r.gps ?
+      '<a class="detail-map-link" target="_blank" rel="noopener" href="https://www.google.com/maps?q='+r.gps.lat+','+r.gps.lng+'">'+
+        '<svg width="14" height="14" viewBox="0 0 24 24" fill="none"><path d="M12 21s7-6.3 7-11.5A7 7 0 0 0 5 9.5C5 14.7 12 21 12 21z" stroke="currentColor" stroke-width="2"/></svg>'+
+        r.gps.lat+', '+r.gps.lng+' (±'+r.gps.accuracy+'m) — Ver en mapa'+
+      '</a>' : '<span style="font-size:13px;color:var(--ink-500);">No se capturó ubicación</span>';
+
+    modalSheet.innerHTML =
+      '<div class="modal-handle"></div>'+
+      '<div class="modal-header">'+
+        '<div><h3>'+escapeHtml(r.guarda)+'</h3><div class="m-sub">'+escapeHtml(r.anp)+' · '+r.fecha+'</div></div>'+
+        '<button class="modal-close" id="modalCloseBtn">&times;</button>'+
+      '</div>'+
+      '<div class="detail-block"><p class="detail-label">Actividades realizadas ('+r.items.length+')</p><div class="detail-items">'+itemsHtml+'</div></div>'+
+      '<div class="detail-block"><p class="detail-label">Ubicación</p>'+gpsHtml+'</div>'+
+      (r.observaciones ? '<div class="detail-block"><p class="detail-label">Observaciones</p><div class="detail-text-block">'+escapeHtml(r.observaciones)+'</div></div>' : '');
+
+    modalOverlay.classList.add('show');
+    document.getElementById('modalCloseBtn').addEventListener('click', closeDetail);
+  }
+  function closeDetail(){ modalOverlay.classList.remove('show'); }
+  modalOverlay.addEventListener('click', function(e){ if(e.target === modalOverlay) closeDetail(); });
+
+  // ---- Export a Excel (.xlsx) ----
+  exportBtn.addEventListener('click', function(){
+    var list = getFilteredRecords();
+    if(list.length === 0){ alert('No hay registros para exportar con los filtros actuales.'); return; }
+    if(typeof XLSX === 'undefined'){ alert('No se pudo cargar el generador de Excel. Verifica tu conexión a internet e intenta de nuevo.'); return; }
+
+    // Hoja 1: Patrullajes — cada actividad es su propia columna (marcada con "X")
+    var headerBase = ['Fecha','Guardarecurso','ANP','Área de Conservación'];
+    var itemNums = ITEMS.map(function(_,i){ return i+1; });
+    var headerEnd = ['Total actividades','Latitud','Longitud','Precisión GPS (m)','Observaciones','Registrado el'];
+    var header = headerBase.concat(itemNums).concat(headerEnd);
+
+    var rows = list.map(function(r){
+      var flags = ITEMS.map(function(t){ return r.items.indexOf(t) !== -1 ? 'X' : ''; });
+      return headerBase.map(function(_,i){ return [r.fecha, r.guarda, r.anp, r.area][i]; })
+        .concat(flags)
+        .concat([
+          r.items.length,
+          r.gps ? r.gps.lat : '',
+          r.gps ? r.gps.lng : '',
+          r.gps ? r.gps.accuracy : '',
+          r.observaciones || '',
+          r.registradoEn ? new Date(r.registradoEn).toLocaleString('es-SV') : ''
+        ]);
+    });
+
+    var aoa = [header].concat(rows);
+    var ws = XLSX.utils.aoa_to_sheet(aoa);
+
+    var cols = [{wch:12},{wch:30},{wch:26},{wch:34}];
+    ITEMS.forEach(function(){ cols.push({wch:4}); });
+    cols.push({wch:11},{wch:11},{wch:11},{wch:13},{wch:36},{wch:19});
+    ws['!cols'] = cols;
+    ws['!freeze'] = {xSplit:4, ySplit:1};
+    ws['!autofilter'] = {ref: XLSX.utils.encode_range({s:{r:0,c:0}, e:{r:aoa.length-1, c:header.length-1}})};
+
+    var wb = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(wb, ws, 'Patrullajes');
+
+    // Hoja 2: Leyenda — qué número corresponde a cada actividad
+    var legendAoa = [['N°','Actividad']].concat(ITEMS.map(function(t,i){ return [i+1, t]; }));
+    var wsLegend = XLSX.utils.aoa_to_sheet(legendAoa);
+    wsLegend['!cols'] = [{wch:5},{wch:75}];
+    XLSX.utils.book_append_sheet(wb, wsLegend, 'Leyenda de Actividades');
+
+    var ym = mesSelect.value || 'historial';
+    XLSX.writeFile(wb, 'patrullajes_' + ym + '.xlsx');
+  });
+
+  mesSelect.addEventListener('change', loadMonthRecords);
+  areaSelect.addEventListener('change', renderDbList);
+  guardaFilter.addEventListener('input', renderDbList);
+  refreshBtn.addEventListener('click', loadMonthRecords);
+
+  function initDbView(){
+    populateMesSelect();
+    populateAreaSelect();
+    loadMonthRecords();
+  }
+
+})();
+
+</script>
+</body>
+</html>
